@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FretHarmonix | Studio (Combined)</title>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    /* Theme Variables */
+    :root {
+      --bg-app: #09090b;
+      --bg-panel: #18181b;
+      --bg-input: #27272a;
+      --bg-input-hover: #3f3f46;
+      --border-light: #3f3f46;
+      --border-dark: #27272a;
+      
+      --accent: #06b6d4; /* Cyan 500 */
+      --accent-hover: #0891b2;
+      --accent-glow: rgba(6, 182, 212, 0.15);
+      --accent-mute: rgba(6, 182, 212, 0.2);
+      
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --text-dark: #18181b;
+      
+      --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "ui-monospace", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Preset Themes */
+    body.theme-amber {
+      --accent: #f59e0b; 
+      --accent-hover: #d97706;
+      --accent-glow: rgba(245, 158, 11, 0.15);
+      --accent-mute: rgba(245, 158, 11, 0.2);
+    }
+    body.theme-crimson {
+      --accent: #e11d48; 
+      --accent-hover: #be123c;
+      --accent-glow: rgba(225, 29, 72, 0.15);
+      --accent-mute: rgba(225, 29, 72, 0.2);
+    }
+    body.theme-ocean {
+      --bg-app: #020617; --bg-panel: #0f172a; --bg-input: #1e293b; --bg-input-hover: #334155;
+      --border-light: #334155; --border-dark: #1e293b;
+      --accent: #0ea5e9; --accent-hover: #0284c7;
+      --accent-glow: rgba(14, 165, 233, 0.15); --accent-mute: rgba(14, 165, 233, 0.2);
+    }
+    body.theme-emerald {
+      --bg-app: #052e16; --bg-panel: #064e3b; --bg-input: #065f46; --bg-input-hover: #047857;
+      --border-light: #047857; --border-dark: #065f46;
+      --accent: #10b981; --accent-hover: #059669; 
+      --accent-glow: rgba(16, 185, 129, 0.15); --accent-mute: rgba(16, 185, 129, 0.2);
+    }
+    body.theme-amethyst {
+      --bg-app: #0a0a0a; --bg-panel: #171717; --bg-input: #262626; --bg-input-hover: #404040;
+      --border-light: #404040; --border-dark: #262626;
+      --accent: #a855f7; --accent-hover: #9333ea; 
+      --accent-glow: rgba(168, 85, 247, 0.15); --accent-mute: rgba(168, 85, 247, 0.2);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-app); color: var(--text-main); font-family: var(--font-ui);
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none;
+    }
+
+    /* --- Headers --- */
+    .header-group { display: flex; flex-direction: column; border-bottom: 1px solid var(--border-dark); }
+    .top-bar, .sub-toolbar { display: flex; align-items: center; padding: 0.5rem 1.25rem; background-color: var(--bg-panel); }
+    .top-bar { height: 50px; justify-content: space-between; border-bottom: 1px solid var(--border-dark); }
+    .sub-toolbar { height: 44px; gap: 1.5rem; font-size: 0.8rem; overflow-x: auto;}
+
+    .brand-area { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.1rem; min-width: 250px; }
+    .brand-area span { color: var(--accent); }
+
+    .mode-group, .transport-center, .right-tools { display: flex; gap: 0.5rem; align-items: center; }
+    .transport-center { flex: 1; justify-content: center; }
+    .right-tools { min-width: 250px; justify-content: flex-end; }
+
+    .btn-mode { background: transparent; border: none; color: var(--text-muted); padding: 0.4rem 0.75rem; border-radius: 4px; font-size: 0.85rem; cursor: pointer; }
+    .btn-mode:hover { color: var(--text-main); }
+    .btn-mode.active { background: var(--bg-input); color: var(--text-main); }
+
+    .btn-icon { background: transparent; border: none; color: var(--text-muted); width: 28px; height: 28px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-icon:hover { color: var(--text-main); }
+    .btn-icon.active { color: var(--accent); }
+
+    .btn-outline { background: transparent; border: 1px solid var(--border-light); color: var(--text-main); padding: 0.35rem 0.75rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer; white-space: nowrap;}
+    .btn-outline.accent { border-color: var(--accent); color: var(--accent); }
+    .btn-outline.recording { background: #ef4444; color: white; border-color: #ef4444; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+    .scrubber { width: 200px; height: 4px; background: var(--bg-input); border-radius: 2px; position: relative; }
+    .scrubber-fill { position: absolute; left: 0; top: 0; height: 100%; width: 35%; background: var(--accent); border-radius: 2px; }
+    .scrubber-thumb { position: absolute; left: 35%; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--text-main); border-radius: 50%; }
+
+    .toolbar-item { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); white-space: nowrap;}
+    select.minimal-select { background: var(--bg-input); border: 1px solid transparent; color: var(--text-main); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer; }
+    select.minimal-select:hover { border-color: var(--border-light); }
+    .mini-slider { width: 40px; height: 3px; background: var(--bg-input); position: relative; border-radius: 2px; }
+    .mini-slider-fill { position: absolute; left:0; top:0; height:100%; width: 60%; background: var(--accent); }
+    .mini-slider-thumb { position: absolute; left:60%; top:50%; transform: translate(-50%, -50%); width: 8px; height: 8px; background: #fff; border-radius: 50%; }
+
+    /* --- Workspace Grid --- */
+    .workspace { display: flex; flex: 1; height: calc(100vh - 94px); position: relative; }
+
+    /* Left Sidebar */
+    .sidebar { width: 280px; background-color: var(--bg-panel); border-right: 1px solid var(--border-dark); display: flex; flex-direction: column; overflow-y: auto; padding: 1rem; gap: 1.5rem; transition: transform 0.3s ease; }
+    .sidebar.collapsed { transform: translateX(-100%); position: absolute; height: 100%; z-index: 50; }
+    
+    .segmented-control { display: flex; background: var(--bg-app); border: 1px solid var(--border-dark); border-radius: 6px; padding: 2px; }
+    .segmented-control button { flex: 1; background: transparent; border: none; padding: 0.4rem; font-size: 0.8rem; color: var(--text-muted); border-radius: 4px; cursor: pointer; }
+    .segmented-control button.active { background: var(--bg-input); color: var(--text-main); box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    
+    .btn-action-large { width: 100%; background: var(--accent-mute); border: 1px solid var(--accent); color: var(--accent); padding: 0.6rem; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; }
+    .control-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .control-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .sidebar label { font-size: 0.75rem; color: var(--text-muted); }
+    .checkbox-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-main); cursor: pointer; }
+    .checkbox { width: 14px; height: 14px; background: var(--accent); border-radius: 2px; display: flex; align-items: center; justify-content: center; }
+    .section-title { font-size: 0.75rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; letter-spacing: 0.5px; text-transform: uppercase;}
+
+    input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: var(--text-main); cursor: pointer; margin-top: -4px; }
+    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: var(--bg-input); border-radius: 2px; }
+
+    /* Main Stage */
+    .main-stage { flex: 1; display: flex; flex-direction: column; background: var(--bg-app); overflow-y: auto; padding: 1.5rem; gap: 1.5rem; }
+    .dashboard-top { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1.5rem; }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border-dark); border-radius: 8px; padding: 1.5rem; position: relative; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .panel-badge { font-size: 0.7rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; }
+
+    .chord-display-area { display: flex; gap: 2rem; flex-wrap: wrap;}
+    .chord-hero-box { flex: 1; min-width: 200px;}
+    .chord-hero { font-size: 5rem; font-weight: 800; line-height: 1; margin-bottom: 0.5rem; letter-spacing: -2px; }
+    .chord-sub { color: var(--text-muted); font-size: 1.1rem; }
+    .chord-alt { color: var(--accent); font-size: 0.95rem; margin-top: 0.5rem; display: block; font-weight: 500; line-height: 1.4;}
+
+    .chord-data-grid { flex: 1.2; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem 2rem; font-size: 0.85rem; align-content: start; }
+    .chord-data-grid .label { color: var(--text-muted); }
+    .chord-data-grid .val { font-weight: 500; text-align: right; font-family: var(--font-mono); }
+    .chord-data-grid .val.highlight { color: var(--accent); }
+
+    /* Fretboard Integration */
+    .string-label-circle { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border-dark); display: flex; align-items: center; justify-content: center; background: var(--bg-panel); transition: all 0.15s ease; font-size: 10px; font-weight:bold;}
+    .string-label-circle.active-open { background: var(--text-main); color: var(--bg-panel); border-color: var(--text-main); }
+    .string-label-circle.root { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+    
+    .fretboard-container { width: 100%; height: 130px; background: #1c1917; border-radius: 4px; border: 1px solid var(--border-dark); position: relative; overflow: hidden; }
+    .string { width: 100%; height: 2px; background: linear-gradient(to bottom, #78716c, #44403c); pointer-events: none; }
+    .fret { position: absolute; top: 0; bottom: 0; width: 3px; background: #44403c; z-index: 1; }
+    .note-dot { position: absolute; width: 22px; height: 22px; background: var(--text-main); border-radius: 50%; transform: translate(-50%, -50%); transition: opacity 0.2s; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; color: var(--bg-panel); }
+    .note-dot.active { opacity: 1; }
+    .note-dot.root { background: var(--accent); color: #fff; box-shadow: 0 0 8px var(--accent-glow); z-index: 4; }
+
+    /* Grand Staff Math */
+    .grand-staff { position: relative; width: 100%; height: 160px; margin-top: 10px; }
+    .stave { position: absolute; left: 30px; right: 20px; height: 32px; display: flex; flex-direction: column; justify-content: space-between; }
+    .treble-stave { top: 40px; }
+    .bass-stave { top: 88px; }
+    .staff-line { height: 1px; background: var(--text-muted); width: 100%; }
+    .staff-brace { position: absolute; left: 0px; top: 40px; width: 14px; height: 81px; fill: var(--text-main); }
+    .staff-vline { position: absolute; left: 14px; top: 40px; width: 1px; height: 81px; background: var(--text-main); }
+    .clef { position: absolute; left: 4px; color: var(--text-main); font-family: "Times New Roman", serif; line-height: 1; pointer-events: none; z-index: 2; }
+    .clef.treble { top: -23px; font-size: 4rem; }
+    .clef.bass { top: -14px; font-size: 3.2rem; }
+    .staff-note { position: absolute; width: 14px; height: 10px; background: var(--text-main); border-radius: 50%; transform: translate(-50%, -50%); z-index: 4; transition: all 0.1s;}
+    .staff-note.root { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+    .ledger-line { position: absolute; height: 1px; width: 24px; background: var(--text-main); transform: translate(-50%, -50%); z-index: 3; }
+    .accidental { position: absolute; left: -16px; top: -5px; font-family: serif; font-size: 18px; font-weight: normal; color: var(--text-main); line-height: 1; }
+
+    /* Synthesia Piano Roll & Keyboard */
+    .piano-roll-container { flex: 1; display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-dark); border-radius: 8px; overflow: hidden; min-height: 250px; position: relative; }
+    .falling-notes-area { flex: 1; position: relative; background-image: linear-gradient(var(--border-dark) 1px, transparent 1px); background-size: 100% 40px; overflow: hidden; }
+    .falling-note { position: absolute; background: var(--accent); border-radius: 4px; opacity: 0.85; box-shadow: 0 0 10px var(--accent-glow); border: 1px solid rgba(255,255,255,0.2); }
+    .falling-note.released { opacity: 0.5; box-shadow: none; border-color: transparent; }
+    
+    .piano { display: flex; height: 160px; width: 100%; flex-shrink: 0; border-top: 1px solid var(--border-dark); }
+    .key-white { flex: 1; background: #f4f4f5; border: 1px solid #d4d4d8; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; z-index: 1; cursor: pointer; }
+    .key-black { width: 1.5%; height: 60%; background: #18181b; margin-left: -0.75%; margin-right: -0.75%; z-index: 2; border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; cursor: pointer; }
+    .key-white.active { background: var(--accent); border-color: var(--accent-hover); }
+    .key-black.active { background: var(--accent); }
+
+    /* Piano height resizer (from v2.7) */
+    #piano-resizer { height: 12px; background: var(--bg-panel); border-top: 1px solid var(--border-dark); border-bottom: 1px solid var(--border-dark); cursor: ns-resize; display: flex; align-items: center; justify-content: center; flex-shrink: 0; user-select: none; }
+    #piano-resizer span { font-size: 14px; color: var(--text-muted); line-height: 1; pointer-events: none; }
+
+    /* Guitar Neck module (ported from v1.1) */
+    .gx-panel { display: flex; flex-direction: column; gap: 0.9rem; }
+    .gx-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; }
+    .gx-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .gx-row label { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 0.3rem; align-items: center; }
+    .gx-seg { display: flex; background: var(--bg-input); border-radius: 4px; padding: 2px; }
+    .gx-grid { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 1rem; }
+    @media (max-width: 900px) { .gx-grid { grid-template-columns: 1fr; } }
+    .gx-box { background: #ffffff; color: #000000; border-radius: 8px; padding: 0.75rem; }
+    .gx-box-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .gx-box button { background: #f1f5f9; border: none; border-radius: 4px; padding: 3px 7px; cursor: pointer; font-weight: 700; color: #000000; font-size: 0.7rem; }
+    .gx-box-slider { display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: #475569; margin-bottom: 0.4rem; }
+    .gx-box-slider input { flex: 1; }
+    #gx-chordbox { width: 100%; height: auto; display: block; }
+    .gx-analysis { display: flex; flex-direction: column; gap: 0.5rem; }
+    .gx-kicker { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 700; }
+    .gx-chord { font-size: 2.2rem; font-weight: 800; line-height: 1.1; color: var(--text-main); }
+    .gx-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; min-height: 26px; align-items: center; }
+    .gx-chip { font-family: var(--font-mono); font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: var(--bg-input); border: 1px solid var(--border-light); color: var(--accent); }
+    .gx-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .gx-stats div { background: var(--bg-input); padding: 0.5rem; border-radius: 6px; font-size: 0.85rem; }
+    .gx-stats b { display: block; font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .gx-neck-scroll { overflow-x: auto; border: 1px solid var(--border-dark); border-radius: 8px; padding: 8px; background: #1c1917; }
+    .gx-fb { min-width: 840px; display: flex; flex-direction: column; gap: 2px; }
+    .gx-str { display: flex; align-items: center; height: 28px; position: relative; }
+    .gx-wire { position: absolute; left: 48px; right: 0; top: 50%; background: linear-gradient(#cbd5e1, #64748b); transform: translateY(-50%); pointer-events: none; z-index: 1; }
+    .gx-nut { width: 48px; height: 24px; border-radius: 4px; border: 1px solid #57534e; background: #292524; color: #d6d3d1; font-family: var(--font-mono); font-size: 0.7rem; cursor: pointer; z-index: 2; flex-shrink: 0; }
+    .gx-nut.open { background: var(--accent); color: #000000; font-weight: 800; }
+    .gx-nut.mute { color: #fda4af; }
+    .gx-cell { flex: 1; height: 100%; border-right: 2px solid #78716c; position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
+    .gx-cell.nut-wire { border-right: 5px solid #e7e5e4; }
+    .gx-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(226, 232, 240, 0.3); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+    .gx-badge { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #000000; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; }
+    .gx-nums { display: flex; font-size: 10px; color: #a8a29e; font-family: var(--font-mono); border-top: 1px solid #292524; padding-top: 3px; }
+    .gx-nums div { flex: 1; text-align: center; }
+    .gx-nums .nutl { width: 48px; flex: none; }
+    .gx-btn { background: var(--bg-input); border: 1px solid var(--border-light); color: var(--text-main); padding: 4px 9px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-family: var(--font-mono); }
+    .gx-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .gx-btn.accent { border-color: var(--accent); color: var(--accent); }
+    .gx-presets { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .gx-voicings { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+    /* Settings Modal */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .modal-content { background: var(--bg-panel); border: 1px solid var(--border-light); border-radius: 8px; width: 380px; max-width: 90%; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { font-size: 1.1rem; font-weight: 600; margin: 0; color: var(--text-main); }
+    .settings-section h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-dark); padding-bottom: 0.5rem; }
+    input[type="color"] { background: transparent; border: 1px solid var(--border-light); border-radius: 4px; width: 36px; height: 30px; cursor: pointer; padding: 2px; }
+
+    @media (max-width: 900px) {
+      .dashboard-top { grid-template-columns: 1fr; }
+    }
+    
+    @media (max-width: 768px) {
+      .sidebar { position: absolute; height: 100%; z-index: 50; }
+      .right-tools { min-width: auto; }
+      .brand-area { min-width: auto; }
+      .sub-toolbar { padding: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Headers -->
+  <div class="header-group">
+    <header class="top-bar">
+      <div class="brand-area">
+        <button class="btn-icon" id="toggle-sidebar" style="margin-right: 0.5rem;">☰</button>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+        </svg>
+        Fret<span>Harmonix</span>
+      </div>
+      <div class="mode-group">
+        <button class="btn-mode active">Live Input</button>
+        <button class="btn-mode">Load MIDI</button>
+        <button class="btn-mode">Audio Extract</button>
+      </div>
+      <div class="transport-center">
+        <button class="btn-icon">⏮</button>
+        <button class="btn-icon active">▶</button>
+        <button class="btn-icon">⏺</button>
+        <span style="color: var(--text-muted); font-size: 0.8rem; margin: 0 0.5rem;">1x</span>
+        <div class="scrubber"><div class="scrubber-fill"></div><div class="scrubber-thumb"></div></div>
+      </div>
+      <div class="right-tools">
+        <button id="btn-capture" class="btn-outline">⏺ Capture</button>
+        <button class="btn-outline accent">↓ Export</button>
+        <button class="btn-icon" style="margin-left: 0.5rem;" title="Volume">🔊</button>
+        <button id="btn-settings" class="btn-icon" style="margin-left: 0.5rem;" title="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </div>
+    </header>
+    <div class="sub-toolbar">
+      <div class="toolbar-item">Key 
+        <select class="minimal-select"><option selected>C</option><option>Db</option><option>D</option><option>Eb</option><option>E</option><option>F</option><option>Gb</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option></select>
+        <select class="minimal-select"><option selected>Major</option><option>Minor</option></select>
+      </div>
+      <div class="toolbar-item">Crossover Split <select class="minimal-select"><option>Off</option></select> <select class="minimal-select"><option>≤ C3</option></select></div>
+      <div class="toolbar-item" style="margin-left: auto;">Patch 
+        <select id="patch-selector" class="minimal-select">
+          <option value="generic">Generic Tone</option>
+          <option value="piano">Digital Piano</option>
+          <option value="ep" selected>Electric Piano</option>
+          <option value="acoustic">Acoustic Pluck</option>
+          <option value="organ">Classic Organ</option>
+          <option value="strings">Synth Strings</option>
+        </select>
+      </div>
+      <div class="toolbar-item">Vol <input type="range" id="master-vol" min="-40" max="10" value="-10" style="width: 60px;"></div>
+      <div class="toolbar-item">Verb <div class="mini-slider"><div class="mini-slider-fill" style="width:30%;"></div><div class="mini-slider-thumb" style="left:30%;"></div></div></div>
+      <div class="toolbar-item" style="margin-left: 1rem;">Tuning <select class="minimal-select"><option>12-TET</option></select></div>
+      <div class="toolbar-item">Views <button class="btn-mode">Iso</button> <button class="btn-mode active">Fretboard</button> <button class="btn-mode">Roll</button></div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- Left Sidebar Settings -->
+    <aside class="sidebar">
+      <div class="segmented-control"><button class="active">Free Play</button><button>Sequencer</button></div>
+      <button class="btn-action-large"><span style="font-size: 1.2rem; line-height: 0.5;">•</span> Auto-Voicing Engine</button>
+      
+      <div class="control-group">
+        <div class="control-row"><label>Style</label><select class="minimal-select" style="background: var(--bg-input); width: 130px;"><option>Functional (in key)</option><option>Modal</option><option>Blues</option><option>Jazz (Rootless)</option></select></div>
+        <div class="control-row"><label>Extensions</label><select class="minimal-select" style="background: var(--bg-input); width: 130px;"><option>All</option><option>7ths only</option><option>9ths & 11ths</option><option>Altered Dom</option></select></div>
+        <div class="checkbox-row" style="margin-top: 0.5rem;"><div class="checkbox"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Vary repeated notes</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border-dark);">
+      
+      <div>
+        <div class="section-title">Voicing</div>
+        <div class="control-group" style="margin-bottom: 0.75rem;"><div class="control-row"><label>Spread</label> <label style="color:var(--text-main);">Open</label></div><input type="range" min="0" max="100" value="80"></div>
+        <div class="control-group"><div class="control-row"><label>Lowest Note</label> <label style="color:var(--text-main);">C3</label></div><input type="range" min="0" max="100" value="40"></div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border-dark);">
+      
+      <div>
+        <div class="section-title">Dynamics</div>
+        <label style="display:block; margin: 0.5rem 0 0.25rem;">Played notes</label>
+        <div class="control-row" style="margin-bottom: 0.5rem;"><label>Soft</label> <input type="range" value="65" style="width: 60%;"> <label>Hard</label></div>
+        <div class="checkbox-row" style="margin-bottom: 1rem;"><div class="checkbox"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Humanize input</div>
+        <label style="display:block; margin: 0.5rem 0 0.25rem;">Generated chords</label>
+        <div class="control-row" style="margin-bottom: 0.5rem;"><label>Soft</label> <input type="range" value="80" style="width: 60%;"> <label>Hard</label></div>
+        <div class="checkbox-row"><div class="checkbox"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Humanize output</div>
+      </div>
+      
+      <div style="flex: 1;"></div>
+      <div style="background: var(--bg-input); padding: 1rem; border-radius: 6px;">
+        <div class="section-title" style="margin-bottom: 1rem;">Record Buffer</div>
+        <div class="control-row" style="margin-bottom: 0.75rem;"><label>Tempo</label><select class="minimal-select" style="background: var(--bg-panel);"><option>100 BPM</option></select></div>
+        <div class="checkbox-row" style="margin-bottom: 1rem;"><div class="checkbox"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Metronome</div>
+        <button class="btn-action-large" style="border-color: var(--border-light); color: var(--text-main); background: var(--bg-panel);"><span style="color: #ef4444; font-size: 1.2rem; line-height: 0.5;">•</span> Record Take</button>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <main class="main-stage">
+      
+      <div class="dashboard-top">
+        <!-- Chord Analysis -->
+        <div class="panel" style="display: flex; flex-direction: column;">
+          <div class="panel-header">
+            <select class="minimal-select" style="background: var(--bg-input);"><option>Exact names</option></select>
+            <div class="panel-badge" id="midi-status-badge"><span style="color: var(--accent);">●</span> Loading Engine...</div>
+          </div>
+          <div class="chord-display-area">
+            <div class="chord-hero-box">
+              <div class="chord-hero" id="chord-name">---</div>
+              <div class="chord-sub" id="chord-type">Waiting for input</div>
+              <div class="chord-alt" id="chord-alt"></div>
+            </div>
+            <div class="chord-data-grid">
+              <div class="label">Position</div><div class="val" id="val-position">-</div>
+              <div class="label">Voicing</div><div class="val" id="val-voicing">-</div>
+              <div class="label">Root</div><div class="val highlight" id="val-root">-</div>
+              <div class="label">Intervals</div><div class="val" id="val-intervals">-</div>
+              <div class="label">Spelled</div><div class="val" id="val-spelled">-</div>
+              <div class="label">Notes held</div><div class="val" id="val-held">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visualizers Stack -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; min-width: 0;" id="visualizers-stack">
+          <!-- Fretboard -->
+          <div class="panel" id="fretboard-panel">
+            <div class="panel-header" style="margin-bottom: 0.5rem;">
+              <div class="panel-badge">Geometry</div>
+              <div class="panel-badge">Key of C</div>
+            </div>
+            
+            <div style="display: flex; gap: 0.5rem; width: 100%;">
+              <div style="display: flex; flex-direction: column; justify-content: space-between; padding: 0.75rem 0; width: 24px;">
+                <div class="string-label-circle" data-string="0">e</div>
+                <div class="string-label-circle" data-string="1">B</div>
+                <div class="string-label-circle" data-string="2">G</div>
+                <div class="string-label-circle" data-string="3">D</div>
+                <div class="string-label-circle" data-string="4">A</div>
+                <div class="string-label-circle" data-string="5">E</div>
+              </div>
+              <div class="fretboard-container" style="flex: 1; border-left: 6px solid var(--text-muted); display: flex; flex-direction: column; justify-content: space-between; padding: 0.75rem 0;">
+                <div class="string"></div><div class="string"></div><div class="string"></div>
+                <div class="string"></div><div class="string"></div><div class="string"></div>
+                <div id="frets-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;"></div>
+                <div id="dots-layer" style="position: absolute; top: 0.75rem; bottom: 0.75rem; left: 0; right: 0; pointer-events: none;"></div>
+              </div>
+            </div>
+            <div id="fret-labels" style="position: relative; height: 16px; margin-left: 32px; font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;"></div>
+            <div style="text-align: right; margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">Standard Tuning</div>
+          </div>
+
+          <!-- Grand Staff -->
+          <div class="panel" id="staff-panel">
+            <div class="panel-header" style="margin-bottom: 0.5rem;">
+              <div class="panel-badge">Notation</div>
+              <div class="panel-badge">Key of C</div>
+            </div>
+            <div class="grand-staff">
+              <svg class="staff-brace" viewBox="0 0 16 100" preserveAspectRatio="none">
+                <path d="M14,0 C3,0 3,40 0,50 C3,60 3,100 14,100 C11,100 6,75 6,50 C6,25 11,0 14,0 Z"/>
+              </svg>
+              <div class="staff-vline"></div>
+              <div class="stave treble-stave">
+                <div class="clef treble">𝄞</div>
+                <div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div>
+              </div>
+              <div class="stave bass-stave">
+                <div class="clef bass">𝄢</div>
+                <div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div>
+              </div>
+              <div id="staff-notes-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guitar Neck module (ported from FretHarmonix v1.1) -->
+      <div class="panel gx-panel" id="guitar-panel">
+        <div class="gx-head">
+          <div class="section-title" style="margin: 0;">Guitar Neck &middot; Chord Box &middot; Voicings</div>
+          <div class="gx-row">
+            <label>Tuning <select class="minimal-select" id="gx-tuning">
+              <option value="standard">Standard (E A D G B E)</option>
+              <option value="dropD">Drop D (D A D G B E)</option>
+              <option value="halfDown">Half Step Down</option>
+              <option value="dadgad">DADGAD</option>
+              <option value="openD">Open D</option>
+              <option value="openG">Open G</option>
+            </select></label>
+            <label>Capo <select class="minimal-select" id="gx-capo">
+              <option value="0">None</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="7">7th</option>
+            </select></label>
+            <label>Key <select class="minimal-select" id="gx-key">
+              <option value="C">C</option><option value="G">G</option><option value="D">D</option><option value="A">A</option><option value="E">E</option><option value="B">B</option><option value="F">F</option><option value="Bb">Bb</option><option value="Eb">Eb</option><option value="Ab">Ab</option>
+            </select></label>
+            <div class="gx-seg">
+              <button class="btn-mode active" id="gx-mode-notes">Notes</button>
+              <button class="btn-mode" id="gx-mode-int">Intervals</button>
+            </div>
+            <button class="gx-btn" id="gx-mute">Mute Strings</button>
+            <button class="gx-btn accent" id="gx-strum-d">&darr; Strum</button>
+            <button class="gx-btn" id="gx-strum-u">&uarr;</button>
+            <button class="gx-btn" id="gx-arp">Arp</button>
+            <button class="gx-btn" id="gx-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="gx-presets" id="gx-presets"></div>
+
+        <div class="gx-grid">
+          <div class="gx-box">
+            <div class="gx-box-head">
+              <span id="gx-pos-tag">Frets 1&ndash;5 (Nut)</span>
+              <span style="display: flex; gap: 4px;">
+                <button id="gx-prev" title="Shift down 1 fret">&#9664;</button>
+                <button id="gx-next" title="Shift up 1 fret">&#9654;</button>
+                <button id="gx-nutbtn" title="Reset to Nut">Nut</button>
+              </span>
+            </div>
+            <div class="gx-box-slider">
+              <span>Fret</span>
+              <input type="range" id="gx-slider" min="0" max="21" value="0">
+              <span id="gx-slider-label">0&ndash;5</span>
+            </div>
+            <svg id="gx-chordbox" viewBox="0 0 280 400"></svg>
+          </div>
+
+          <div class="gx-analysis">
+            <div class="gx-kicker">Detected Chord</div>
+            <div class="gx-chord" id="gx-chord">--</div>
+            <div class="gx-chips" id="gx-formula"></div>
+            <div class="gx-stats">
+              <div><b>Roman Numeral</b><span id="gx-roman">--</span></div>
+              <div><b>Bass &amp; Inversion</b><span id="gx-inversion">Root Position</span></div>
+            </div>
+            <div class="gx-kicker">Active Notes &amp; Intervals</div>
+            <div class="gx-chips" id="gx-notes"></div>
+          </div>
+        </div>
+
+        <div class="gx-neck-scroll"><div id="gx-fretboard" class="gx-fb"></div></div>
+
+        <div class="gx-kicker">Playable Voicings (CAGED &middot; Drop-2 &middot; Shell) &mdash; click to apply</div>
+        <div class="gx-voicings" id="gx-voicings"></div>
+      </div>
+
+      <!-- Synthesia Piano Roll & Keyboard -->
+      <div class="piano-roll-container" id="piano-panel">
+        <div class="falling-notes-area" id="falling-notes-container"></div>
+        <div id="piano-resizer" title="Drag to resize keyboard"><span>↕</span></div>
+        <div class="piano" id="piano-container"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Settings Modal Overlay -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button id="close-settings" class="btn-icon" style="color: var(--text-main);">✕</button>
+      </div>
+      <div class="settings-section">
+        <h3>Theme Customization</h3>
+        <div class="control-group">
+          <div class="control-row">
+            <label>Preset Theme</label>
+            <select id="theme-selector" class="minimal-select" style="background: var(--bg-app); border: 1px solid var(--border-light); width: 130px;">
+              <option value="default">Cyan (Default)</option>
+              <option value="amber">Amber</option>
+              <option value="crimson">Crimson</option>
+              <option value="ocean">Ocean</option>
+              <option value="emerald">Emerald</option>
+              <option value="amethyst">Amethyst</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <label>Background Color</label>
+            <input type="color" id="custom-bg-picker" value="#09090b">
+          </div>
+          <div class="control-row">
+            <label>Accent Color</label>
+            <input type="color" id="custom-accent-picker" value="#06b6d4">
+          </div>
+          <button id="reset-theme" class="btn-outline" style="margin-top: 1rem; width: 100%;">Reset to Default</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>View Toggles</h3>
+        <div class="control-group">
+          <label class="checkbox-row"><div class="checkbox" id="toggle-piano"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Piano Roll</label>
+          <label class="checkbox-row"><div class="checkbox" id="toggle-fretboard"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Fretboard</label>
+          <label class="checkbox-row"><div class="checkbox" id="toggle-staff"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Grand Staff</label>
+          <label class="checkbox-row"><div class="checkbox" id="toggle-guitar"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Guitar Neck</label>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>About</h3>
+        <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+          <p><strong style="color: var(--text-main);">FretHarmonix Studio</strong></p>
+          <p>Version: Combined (v2.6 + v2.7 piano resizer + v1.1 guitar neck)</p>
+          <p style="margin-top: 0.5rem;">Advanced MIDI chord detection, algorithmic voicing analysis, geometric fretboard, and built-in synthesizer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      /* =========================================
+         1. UI & Theme Logic 
+      ========================================= */
+      const themeSelector = document.getElementById('theme-selector');
+      const customBgPicker = document.getElementById('custom-bg-picker');
+      const customAccentPicker = document.getElementById('custom-accent-picker');
+      
+      const savedTheme = localStorage.getItem('fretharmonix-theme') || 'default';
+      const savedBg = localStorage.getItem('fretharmonix-custom-bg');
+      const savedAccent = localStorage.getItem('fretharmonix-custom-accent');
+      
+      if (savedTheme !== 'default' && savedTheme !== 'custom') document.body.classList.add(`theme-${savedTheme}`);
+      if (themeSelector) themeSelector.value = savedTheme;
+
+      if (savedBg) { document.documentElement.style.setProperty('--bg-app', savedBg); if(customBgPicker) customBgPicker.value = savedBg; }
+      if (savedAccent) { document.documentElement.style.setProperty('--accent', savedAccent); if(customAccentPicker) customAccentPicker.value = savedAccent; }
+
+      if (themeSelector) {
+        themeSelector.addEventListener('change', (e) => {
+          document.body.classList.remove('theme-ocean', 'theme-emerald', 'theme-amethyst', 'theme-amber', 'theme-crimson');
+          const newTheme = e.target.value;
+          if (newTheme !== 'default' && newTheme !== 'custom') document.body.classList.add(`theme-${newTheme}`);
+          if (newTheme !== 'custom') {
+            document.documentElement.style.removeProperty('--bg-app'); document.documentElement.style.removeProperty('--accent');
+            localStorage.removeItem('fretharmonix-custom-bg'); localStorage.removeItem('fretharmonix-custom-accent');
+          }
+          localStorage.setItem('fretharmonix-theme', newTheme);
+        });
+      }
+
+      if (customBgPicker) {
+        customBgPicker.addEventListener('input', (e) => {
+          document.documentElement.style.setProperty('--bg-app', e.target.value); localStorage.setItem('fretharmonix-custom-bg', e.target.value);
+          themeSelector.value = 'custom'; localStorage.setItem('fretharmonix-theme', 'custom');
+        });
+      }
+
+      if (customAccentPicker) {
+        customAccentPicker.addEventListener('input', (e) => {
+          document.documentElement.style.setProperty('--accent', e.target.value); localStorage.setItem('fretharmonix-custom-accent', e.target.value);
+          themeSelector.value = 'custom'; localStorage.setItem('fretharmonix-theme', 'custom');
+        });
+      }
+
+      const btnReset = document.getElementById('reset-theme');
+      if (btnReset) {
+        btnReset.addEventListener('click', () => {
+          document.documentElement.style.removeProperty('--bg-app'); document.documentElement.style.removeProperty('--accent');
+          localStorage.removeItem('fretharmonix-custom-bg'); localStorage.removeItem('fretharmonix-custom-accent');
+          themeSelector.value = 'default'; themeSelector.dispatchEvent(new Event('change'));
+          customBgPicker.value = '#09090b'; customAccentPicker.value = '#06b6d4';
+        });
+      }
+
+      // Guarded Event Listeners to prevent null reference crashes
+      const settingsModal = document.getElementById('settings-modal');
+      const btnSettings = document.getElementById('btn-settings');
+      const closeSettings = document.getElementById('close-settings');
+
+      if (btnSettings && settingsModal) {
+        btnSettings.addEventListener('click', () => settingsModal.style.display = 'flex');
+      }
+      if (closeSettings && settingsModal) {
+        closeSettings.addEventListener('click', () => settingsModal.style.display = 'none');
+      }
+      if (settingsModal) {
+        settingsModal.addEventListener('click', (e) => { if(e.target === settingsModal) settingsModal.style.display = 'none'; });
+      }
+      
+      const sidebar = document.querySelector('.sidebar');
+      const toggleSidebarBtn = document.getElementById('toggle-sidebar');
+      if (toggleSidebarBtn && sidebar) {
+        toggleSidebarBtn.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+      }
+
+      // View Toggles Logic
+      const togglePiano = document.getElementById('toggle-piano');
+      const toggleFretboard = document.getElementById('toggle-fretboard');
+      const toggleStaff = document.getElementById('toggle-staff');
+      const pianoPanel = document.getElementById('piano-panel');
+      const fretboardPanel = document.getElementById('fretboard-panel');
+      const staffPanel = document.getElementById('staff-panel');
+
+      function syncToggle(el, panel) {
+        if (!el || !panel) return;
+        const check = el.querySelector('svg');
+        el.addEventListener('click', () => {
+           if (panel.style.display === 'none') {
+             panel.style.display = ''; // Reverts to CSS default (flex or block)
+             check.style.display = 'block';
+           } else {
+             panel.style.display = 'none';
+             check.style.display = 'none';
+           }
+        });
+      }
+      
+      syncToggle(togglePiano, pianoPanel);
+      syncToggle(toggleFretboard, fretboardPanel);
+      syncToggle(toggleStaff, staffPanel);
+      syncToggle(document.getElementById('toggle-guitar'), document.getElementById('guitar-panel'));
+
+      /* =========================================
+         1.5 Audio Synthesizer Setup (Tone.js)
+      ========================================= */
+      const volNode = new Tone.Volume(-10).toDestination();
+
+      const synths = {
+        generic: new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.02, decay: 0.2, sustain: 0.8, release: 1 }
+        }).connect(volNode),
+
+        piano: new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "fmsine", modulationType: "sine", harmonicity: 1.5 },
+          envelope: { attack: 0.01, decay: 1.5, sustain: 0.1, release: 1 }
+        }).connect(volNode),
+
+        ep: new Tone.PolySynth(Tone.FMSynth, {
+          harmonicity: 3, modulationIndex: 2,
+          oscillator: { type: "sine" },
+          modulation: { type: "triangle" },
+          envelope: { attack: 0.01, decay: 2, sustain: 0.2, release: 1.5 }
+        }).connect(volNode),
+        
+        acoustic: new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "pwm", modulationFrequency: 0.2 },
+          envelope: { attack: 0.02, decay: 0.3, sustain: 0.2, release: 1.2 }
+        }).connect(volNode),
+
+        organ: new Tone.PolySynth(Tone.FMSynth, {
+          harmonicity: 2, modulationIndex: 0.5,
+          oscillator: { type: "sine" },
+          envelope: { attack: 0.05, decay: 0.1, sustain: 0.8, release: 0.1 }
+        }).connect(volNode),
+
+        strings: new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "sine8" },
+          envelope: { attack: 0.5, decay: 0.2, sustain: 0.8, release: 1.5 }
+        }).connect(volNode)
+      };
+
+      let activeSynth = synths.ep;
+      let audioStarted = false;
+
+      async function initAudio() {
+        if (!audioStarted) {
+          await Tone.start();
+          audioStarted = true;
+        }
+      }
+
+      const patchSelector = document.getElementById('patch-selector');
+      if (patchSelector) {
+        patchSelector.addEventListener('change', (e) => {
+          activeSynth.releaseAll();
+          activeSynth = synths[e.target.value];
+        });
+      }
+
+      const volSlider = document.getElementById('master-vol');
+      if (volSlider) {
+        volSlider.addEventListener('input', (e) => {
+          volNode.volume.value = parseFloat(e.target.value);
+        });
+      }
+
+      document.querySelectorAll('.mode-group .btn-mode, .segmented-control button').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.target.parentElement.querySelectorAll('button').forEach(s => s.classList.remove('active'));
+          e.target.classList.add('active');
+        });
+      });
+
+      /* =========================================
+         2. Piano Key Generation & Interaction 
+      ========================================= */
+      const pianoContainer = document.getElementById('piano-container');
+      const START_NOTE = 36; // C2
+      const NUM_KEYS = 72; // 6 Octaves
+      const isBlackKey = [false, true, false, true, false, false, true, false, true, false, true, false]; // C Db D Eb E F Gb G Ab A Bb B
+      
+      let html = '';
+      for (let i = 0; i < NUM_KEYS; i++) {
+        const noteIndex = i % 12;
+        const className = isBlackKey[noteIndex] ? 'key-black' : 'key-white';
+        const isC = noteIndex === 0;
+        const octave = Math.floor((START_NOTE + i) / 12) - 1;
+        const label = isC ? `<span style="position:absolute; bottom:2px; left:50%; transform:translateX(-50%); font-size:0.55rem; color:#a1a1aa; pointer-events:none;">C${octave}</span>` : '';
+        html += `<div class="${className}" data-note="${START_NOTE + i}" style="position:relative;">${label}</div>`;
+      }
+      if (pianoContainer) {
+        pianoContainer.innerHTML = html;
+      }
+
+      /* =========================================
+         2.5 Fretboard Setup & Logarithmic Math
+      ========================================= */
+      const fretboard = document.getElementById('fretboard');
+      const fretLabels = document.getElementById('fret-labels');
+      const MAX_FRET = 18;
+      
+      // Calculate realistic visual spacing (shrinking distance towards the bridge)
+      function getFretPercent(fret) {
+          if (fret < 0) return 0;
+          return (1 - (1 / Math.pow(2, fret / 12))) * 152; 
+      }
+      
+      function getDotPercent(fret) {
+          if (fret === 0) return 1.5; // Open string, directly next to the nut
+          return (getFretPercent(fret) + getFretPercent(fret - 1)) / 2;
+      }
+
+      // Procedurally generate visual frets and bottom markers
+      const fretsLayer = document.getElementById('frets-layer');
+      if (fretsLayer && fretLabels) {
+          for (let i = 1; i <= MAX_FRET; i++) {
+             const pos = getFretPercent(i);
+             
+             const fretLine = document.createElement('div');
+             fretLine.className = 'fret';
+             fretLine.style.left = `${pos}%`;
+             fretsLayer.appendChild(fretLine);
+
+             // Number all frets 1 onwards as requested
+             const label = document.createElement('div');
+             label.textContent = i;
+             label.style.position = 'absolute';
+             label.style.left = `${pos}%`;
+             label.style.transform = 'translateX(-50%)';
+             // Highlight standard markers slightly brighter
+             if ([3, 5, 7, 9, 12, 15, 17].includes(i)) {
+                 label.style.color = 'var(--text-main)';
+                 label.style.fontWeight = 'bold';
+             }
+             fretLabels.appendChild(label);
+          }
+      }
+
+      /* =========================================
+         3. Chord Detection Engine 
+      ========================================= */
+      const activeNotes = new Set();
+      const sustainedNotes = new Set();
+      let sustainPedal = false;
+      const noteNames = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+      
+      const chordDictionary = [
+        // Triads & Power (5)
+        { intervals: [0, 4, 7], suffix: "maj", name: "Major Triad" },
+        { intervals: [0, 3, 7], suffix: "m", name: "Minor Triad" },
+        { intervals: [0, 4, 8], suffix: "aug", name: "Augmented Triad" },
+        { intervals: [0, 3, 6], suffix: "dim", name: "Diminished Triad" },
+        { intervals: [0, 7], suffix: "5", name: "Power Chord" },
+
+        // Sixth Chords (4)
+        { intervals: [0, 4, 7, 9], suffix: "6", name: "Major 6th" },
+        { intervals: [0, 3, 7, 9], suffix: "m6", name: "Minor 6th" },
+        { intervals: [0, 2, 4, 7, 9], suffix: "6/9", name: "Major 6/9" },
+        { intervals: [0, 2, 3, 7, 9], suffix: "m6/9", name: "Minor 6/9" },
+
+        // Seventh Chords (14)
+        { intervals: [0, 4, 7, 10], suffix: "7", name: "Dominant 7th" },
+        { intervals: [0, 4, 7, 11], suffix: "maj7", name: "Major 7th" },
+        { intervals: [0, 3, 7, 10], suffix: "m7", name: "Minor 7th" },
+        { intervals: [0, 3, 7, 11], suffix: "mMaj7", name: "Minor Major 7th" },
+        { intervals: [0, 3, 6, 9], suffix: "dim7", name: "Diminished 7th" },
+        { intervals: [0, 3, 6, 10], suffix: "m7b5", name: "Half Diminished" },
+        { intervals: [0, 4, 8, 10], suffix: "aug7", name: "Augmented 7th" },
+        { intervals: [0, 4, 6, 7, 10], suffix: "7#11", name: "Dominant 7th Sharp 11" },
+        { intervals: [0, 4, 6, 10], suffix: "7b5", name: "Dominant 7th b5" },
+        { intervals: [0, 4, 8, 11], suffix: "maj7#5", name: "Major 7#5" },
+        { intervals: [0, 4, 6, 11], suffix: "maj7b5", name: "Major 7b5" },
+        { intervals: [0, 3, 8, 10], suffix: "m7#5", name: "Minor 7#5" },
+        { intervals: [0, 4, 6, 7, 11], suffix: "maj7#11", name: "Major 7#11" },
+        { intervals: [0, 3, 6, 11], suffix: "dimMaj7", name: "Diminished Major 7th" },
+
+        // Extended Chords (12)
+        { intervals: [0, 2, 4, 7], suffix: "add9", name: "Add 9" },
+        { intervals: [0, 2, 4, 7, 11], suffix: "maj9", name: "Major 9th" },
+        { intervals: [0, 2, 3, 7, 10], suffix: "m9", name: "Minor 9th" },
+        { intervals: [0, 2, 4, 5, 7, 11], suffix: "maj11", name: "Major 11th" },
+        { intervals: [0, 2, 3, 5, 7, 10], suffix: "m11", name: "Minor 11th" },
+        { intervals: [0, 2, 4, 5, 7, 9, 11], suffix: "maj13", name: "Major 13th" },
+        { intervals: [0, 2, 3, 5, 7, 9, 10], suffix: "m13", name: "Minor 13th" },
+        { intervals: [0, 2, 4, 7, 10], suffix: "9", name: "Dominant 9th" },
+        { intervals: [0, 2, 4, 5, 7, 10], suffix: "11", name: "Dominant 11th" },
+        { intervals: [0, 2, 4, 5, 7, 9, 10], suffix: "13", name: "Dominant 13th" },
+        { intervals: [0, 2, 4, 6, 7, 11], suffix: "maj9#11", name: "Major 9#11" },
+        { intervals: [0, 2, 4, 6, 7, 10], suffix: "9#11", name: "Dominant 9#11" },
+
+        // Altered Chords (11)
+        { intervals: [0, 1, 4, 7, 10], suffix: "7b9", name: "Dominant 7th b9" },
+        { intervals: [0, 3, 4, 7, 10], suffix: "7#9", name: "Dominant 7th #9" },
+        { intervals: [0, 4, 7, 8, 10], suffix: "7b13", name: "Dominant 7th b13" },
+        { intervals: [0, 2, 4, 6, 10], suffix: "9b5", name: "Dominant 9th b5" },
+        { intervals: [0, 2, 4, 8, 10], suffix: "9#5", name: "Dominant 9th #5" },
+        { intervals: [0, 1, 4, 6, 7, 10], suffix: "7b9#11", name: "Dominant 7th b9 #11" },
+        { intervals: [0, 3, 4, 6, 7, 10], suffix: "7#9#11", name: "Dominant 7th #9 #11" },
+        { intervals: [0, 3, 4, 6, 10], suffix: "7b5#9", name: "Dominant 7th b5 #9" },
+        { intervals: [0, 2, 3, 5, 6, 10], suffix: "m11b5", name: "Minor 11th b5" },
+        { intervals: [0, 2, 3, 5, 6, 9, 10], suffix: "m13b5", name: "Minor 13th b5" },
+
+        // Suspended & Added (8)
+        { intervals: [0, 2, 7], suffix: "sus2", name: "Suspended 2nd" },
+        { intervals: [0, 5, 7], suffix: "sus4", name: "Suspended 4th" },
+        { intervals: [0, 5, 7, 10], suffix: "7sus4", name: "Dominant 7th sus4" },
+        { intervals: [0, 2, 5, 7, 10], suffix: "9sus4", name: "Dominant 9th sus4" },
+        { intervals: [0, 2, 5, 7, 9, 10], suffix: "13sus4", name: "Dominant 13th sus4" },
+        { intervals: [0, 4, 5, 7], suffix: "add4", name: "Add 4" },
+        { intervals: [0, 2, 3, 7], suffix: "madd9", name: "Minor Add 9" },
+        { intervals: [0, 3, 5, 7], suffix: "madd11", name: "Minor Add 11" },
+
+        // Useful voicings/shell chords (avoids dropping basic shells to fallback engine)
+        { intervals: [0, 4], suffix: "(no5)", name: "Major (no 5th)" },
+        { intervals: [0, 3], suffix: "m(no5)", name: "Minor (no 5th)" },
+        { intervals: [0, 4, 10], suffix: "7(no5)", name: "Dominant 7th (no 5th)" },
+        { intervals: [0, 4, 11], suffix: "maj7(no5)", name: "Major 7th (no 5th)" },
+        { intervals: [0, 3, 10], suffix: "m7(no5)", name: "Minor 7th (no 5th)" },
+        { intervals: [0, 1, 4, 10], suffix: "7b9(no5)", name: "Dominant 7 Flat 9 (no 5th)" },
+        { intervals: [0, 3, 4, 10], suffix: "7#9(no5)", name: "Dominant 7 Sharp 9 (no 5th)" }
+      ];
+
+      function generateChordSuffix(intervals) {
+        const has = (i) => intervals.includes(i);
+        let name = ""; let isMinor = false;
+        
+        if (has(3) && has(6) && !has(7)) { name = has(9) ? "dim7" : (has(10) ? "m7b5" : "dim"); isMinor = true; }
+        else if (has(4) && has(8) && !has(7)) { name = "aug"; }
+        else if (has(3)) { name = "m"; isMinor = true; }
+        else if (has(4)) { name = ""; }
+        else if (has(5) && !has(4) && !has(3)) { name = "sus4"; }
+        else if (has(2) && !has(4) && !has(3)) { name = "sus2"; }
+        else if (has(7)) { name = "5"; }
+        else { return null; } 
+
+        let ext = [];
+        
+        if (has(10)) {
+          if (name === "") name = "7";
+          else if (name === "m") name = "m7";
+          else if (name === "sus4") name = "7sus4";
+          else if (name !== "m7b5") ext.push("7");
+        } else if (has(11)) {
+          if (name === "") name = "maj7";
+          else if (name === "m") name = "m(maj7)";
+          else ext.push("maj7");
+        } else if (has(9) && !has(10) && !has(11) && name !== "dim7") {
+          if (name === "") name = "6";
+          else if (name === "m") name = "m6";
+        }
+
+        if (has(2)) {
+          if (name === "7") name = "9"; else if (name === "maj7") name = "maj9";
+          else if (name === "m7") name = "m9"; else if (name === "" || name === "m") ext.push("add9");
+          else ext.push("9");
+        }
+        if (has(1)) ext.push("b9");
+        if (has(3) && !isMinor && name !== "m7b5" && name !== "dim7" && name !== "dim") ext.push("#9");
+        
+        if (has(5) && name !== "sus4") {
+          if (name === "9") name = "11"; else if (name === "m9") name = "m11";
+          else ext.push("add11");
+        }
+        if (has(6) && name !== "m7b5" && name !== "dim" && name !== "dim7") ext.push("#11");
+        
+        if (has(9) && name !== "6" && name !== "m6" && name !== "dim7") {
+          if (name === "9" || name === "11") name = "13"; else if (name === "maj9") name = "maj13";
+          else if (name === "m9" || name === "m11") name = "m13"; else ext.push("add13");
+        }
+        if (has(8) && name !== "aug") ext.push("b13");
+
+        if (ext.length > 0) return name + "(" + [...new Set(ext)].join(",") + ")";
+        return name;
+      }
+
+      function analyzeChord() {
+        if (window.fhNotesChanged) window.fhNotesChanged(Array.from(activeNotes));
+        const dotsLayer = document.getElementById('dots-layer');
+        if (dotsLayer) dotsLayer.innerHTML = '';
+        
+        document.querySelectorAll('.string-label-circle').forEach(el => {
+          el.classList.remove('active-open', 'root');
+        });
+
+        const combinedNotes = new Set([...activeNotes, ...sustainedNotes]);
+
+        if (combinedNotes.size === 0) {
+          updateUI("---", "Waiting for input...", "-", "-", "-", "-", "-", "0");
+          document.getElementById('chord-alt').innerHTML = '';
+          drawStaff([], -1);
+          return;
+        }
+
+        const sortedNotes = Array.from(combinedNotes).sort((a, b) => a - b);
+        const bassNote = sortedNotes[0];
+        
+        const stringRoots = [64, 59, 55, 50, 45, 40]; 
+        const maxFret = 18;
+        
+        if (combinedNotes.size === 1) {
+          const n = noteNames[bassNote % 12];
+          updateUI(n, "Single Note", "Root Position", "Close", n, "R", n, "1");
+          document.getElementById('chord-alt').innerHTML = '';
+          drawStaff(sortedNotes, bassNote % 12);
+          
+          stringRoots.forEach((stringRoot, stringIdx) => {
+            const fret = bassNote - stringRoot;
+            if (fret === 0) {
+              const labelCircle = document.querySelector(`.string-label-circle[data-string="${stringIdx}"]`);
+              if (labelCircle) labelCircle.classList.add('active-open', 'root');
+            } else if (fret > 0 && fret <= maxFret && dotsLayer) {
+              const dot = document.createElement('div');
+              dot.className = `note-dot active root`;
+              dot.style.top = `${stringIdx * 20}%`;
+              dot.style.left = `${getDotPercent(fret)}%`;
+              dot.textContent = n;
+              dotsLayer.appendChild(dot);
+            }
+          });
+          return;
+        }
+
+        const pitchClasses = Array.from(new Set(sortedNotes.map(n => n % 12)));
+        let possibleChords = [];
+
+        for (let i = 0; i < pitchClasses.length; i++) {
+          const testRoot = pitchClasses[i];
+          const testIntervals = pitchClasses.map(p => (p - testRoot + 12) % 12).sort((a, b) => a - b);
+
+          let match = chordDictionary.find(c => 
+            c.intervals.length === testIntervals.length && 
+            c.intervals.every((val, index) => val === testIntervals[index])
+          );
+
+          let suffix = null;
+          let chordType = "Complex Voicing";
+          let isDict = false;
+
+          if (match) {
+            suffix = match.suffix;
+            chordType = match.name;
+            isDict = true;
+          } else {
+            let genSuffix = generateChordSuffix(testIntervals);
+            if (genSuffix !== null) {
+              suffix = genSuffix;
+              chordType = "Algorithmic Match";
+            }
+          }
+
+          if (suffix !== null) {
+            let score = 0;
+            if (testRoot === bassNote % 12) score += 10; 
+            if (testIntervals.includes(7)) score += 5;   
+            if (testIntervals.includes(4) || testIntervals.includes(3)) score += 3; 
+            if (isDict) score += 2;                      
+            
+            const rootName = noteNames[testRoot];
+            const bassName = noteNames[bassNote % 12];
+            const displayName = (testRoot === bassNote % 12) ? `${rootName}${suffix}` : `${rootName}${suffix}/${bassName}`;
+
+            possibleChords.push({
+              displayName, chordType, rootName,
+              position: (testRoot === bassNote % 12) ? "Root Position" : "Inversion",
+              score
+            });
+          }
+        }
+
+        possibleChords.sort((a, b) => b.score - a.score);
+
+        let rootPitchClass = -1;
+        if (possibleChords.length > 0) {
+          rootPitchClass = noteNames.indexOf(possibleChords[0].rootName);
+        } else {
+          rootPitchClass = bassNote % 12;
+        }
+
+        drawStaff(sortedNotes, rootPitchClass);
+
+        sortedNotes.forEach((note) => {
+          const isRoot = (note % 12 === rootPitchClass);
+          stringRoots.forEach((stringRoot, stringIdx) => {
+            const fret = note - stringRoot;
+            if (fret === 0) {
+              const labelCircle = document.querySelector(`.string-label-circle[data-string="${stringIdx}"]`);
+              if (labelCircle) { 
+                labelCircle.classList.add('active-open');
+                if (isRoot) labelCircle.classList.add('root'); 
+              }
+            } else if (fret > 0 && fret <= maxFret && dotsLayer) {
+              const dot = document.createElement('div');
+              dot.className = `note-dot active ${isRoot ? 'root' : ''}`;
+              dot.style.top = `${stringIdx * 20}%`;
+              dot.style.left = `${getDotPercent(fret)}%`;
+              dot.textContent = noteNames[note % 12];
+              dotsLayer.appendChild(dot);
+            }
+          });
+        });
+
+        const bassPitch = bassNote % 12;
+        const spelled = sortedNotes.map(n => noteNames[n % 12]).join(" ");
+        const spread = (sortedNotes[sortedNotes.length - 1] - sortedNotes[0] > 12) ? "Open" : "Close";
+
+        if (possibleChords.length > 0) {
+          const best = possibleChords[0];
+          
+          // Generate alternative probability names
+          let altNames = possibleChords.slice(1, 4).map(c => c.displayName).join(" or ");
+          let subText = best.chordType;
+          
+          const altContainer = document.getElementById('chord-alt');
+          if (altContainer) altContainer.innerHTML = altNames ? `Also interpreted as:<br>${altNames}` : '';
+
+          updateUI(best.displayName, subText, best.position, spread, best.rootName, "Mapped", spelled, combinedNotes.size.toString());
+        } else {
+          // Absolute fallback for atonal clusters
+          const bassName = noteNames[bassPitch];
+          
+          const altContainer = document.getElementById('chord-alt');
+          if (altContainer) altContainer.innerHTML = '';
+          
+          updateUI(`${bassName} Cluster`, "Atonal / Cluster", "Unknown", spread, bassName, "Unknown", spelled, combinedNotes.size.toString());
+        }
+      }
+
+      function updateUI(name, type, pos, voice, root, inter, spell, held) {
+        document.getElementById('chord-name').textContent = name; document.getElementById('chord-type').textContent = type;
+        document.getElementById('val-position').textContent = pos; document.getElementById('val-voicing').textContent = voice;
+        document.getElementById('val-root').textContent = root; document.getElementById('val-intervals').textContent = inter;
+        document.getElementById('val-spelled').textContent = spell; document.getElementById('val-held').textContent = held;
+      }
+
+      function drawStaff(notes, rootPitchClass) {
+        const layer = document.getElementById('staff-notes-layer');
+        if(!layer) return;
+        layer.innerHTML = '';
+        
+        const diatonicMap = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+        const isAccidental = [false, true, false, true, false, false, true, false, true, false, true, false];
+        const C4_step = 28; 
+        
+        let usedSteps = [];
+        
+        notes.forEach((note) => {
+          const octave = Math.floor(note / 12) - 1; 
+          const pitchClass = note % 12;
+          const absStep = (octave * 7) + diatonicMap[pitchClass];
+          const stepDiff = absStep - C4_step;
+          const yPos = 80 - (stepDiff * 4); // C4 is exactly at Y:80px
+          
+          let xPos = 100; 
+          if (usedSteps.includes(absStep - 1) && !usedSteps.includes(absStep - 2)) {
+             xPos += 14;
+          } else if (usedSteps.includes(absStep + 1)) {
+             xPos -= 14;
+          }
+          usedSteps.push(absStep);
+          
+          const isRoot = (pitchClass === rootPitchClass);
+          
+          const dot = document.createElement('div');
+          dot.className = `staff-note ${isRoot ? 'root' : ''}`;
+          dot.style.top = `${yPos}px`;
+          dot.style.left = `${xPos}px`;
+          
+          if (isAccidental[pitchClass]) {
+            const acc = document.createElement('div');
+            acc.className = 'accidental';
+            acc.textContent = '♯';
+            dot.appendChild(acc);
+          }
+          
+          const drawLedger = (ly) => {
+              const ledger = document.createElement('div');
+              ledger.className = 'ledger-line';
+              ledger.style.top = `${ly}px`;
+              ledger.style.left = `${xPos}px`;
+              layer.appendChild(ledger);
+          };
+
+          if (yPos < 40) { // Above Treble Stave
+             for (let ly = 32; ly >= yPos; ly -= 8) drawLedger(ly);
+          } else if (yPos > 120) { // Below Bass Stave
+             for (let ly = 128; ly <= yPos; ly += 8) drawLedger(ly);
+          } else if (yPos === 80) { // Middle C (C4)
+             drawLedger(80);
+          }
+          
+          layer.appendChild(dot);
+        });
+      }
+
+      /* =========================================
+         4. Live Timeline Visualizer (Synthesia Style)
+      ========================================= */
+      const fallingNotesArea = document.getElementById('falling-notes-container');
+      const activeBlocks = new Map();
+
+      function getNotePos(note) {
+        const noteIndex = note - 36;
+        if (noteIndex < 0 || noteIndex >= 72) return { left: 0, width: 0, isBlack: false };
+        const octave = Math.floor(noteIndex / 12);
+        const pitchClass = noteIndex % 12;
+        const isBlack = [false, true, false, true, false, false, true, false, true, false, true, false];
+        const whiteKeyIndices = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+        
+        const whiteIdx = octave * 7 + whiteKeyIndices[pitchClass];
+        const whiteWidth = 100 / 42; 
+        
+        if (!isBlack[pitchClass]) {
+          return { left: whiteIdx * whiteWidth, width: whiteWidth, isBlack: false };
+        } else {
+          const borderIdx = whiteIdx + 1;
+          const borderPos = borderIdx * whiteWidth;
+          const width = 1.5;
+          return { left: borderPos - (width / 2), width: width, isBlack: true };
+        }
+      }
+
+      function spawnTimelineBlock(note) {
+        if (!fallingNotesArea) return;
+        const block = document.createElement('div');
+        block.className = 'falling-note';
+        
+        const pos = getNotePos(note);
+        block.style.left = `${pos.left}%`;
+        block.style.width = `${pos.width}%`;
+        block.style.zIndex = pos.isBlack ? '2' : '1';
+        
+        block.style.bottom = '0px';
+        block.style.height = '0px';
+        block.dataset.bottom = '0';
+        block.dataset.height = '0';
+        block.dataset.active = 'true';
+        
+        fallingNotesArea.appendChild(block);
+        activeBlocks.set(note, block);
+      }
+
+      function endTimelineBlock(note, force = false) {
+        if (!sustainPedal || force) {
+          const block = activeBlocks.get(note);
+          if (block) {
+            block.dataset.active = 'false';
+            block.classList.add('released');
+            activeBlocks.delete(note);
+          }
+        }
+      }
+
+      let lastFrame = performance.now();
+      function animateTimeline(now) {
+        const delta = now - lastFrame;
+        lastFrame = now;
+        const speed = delta * 0.25;
+
+        if (fallingNotesArea) {
+          const allBlocks = fallingNotesArea.querySelectorAll('.falling-note');
+          allBlocks.forEach(block => {
+            let height = parseFloat(block.dataset.height) || 0;
+            let bottom = parseFloat(block.dataset.bottom) || 0;
+            
+            if (block.dataset.active === 'true') {
+              height += speed;
+              block.dataset.height = height;
+              block.style.height = `${height}px`;
+            } else {
+              bottom += speed;
+              block.dataset.bottom = bottom;
+              block.style.bottom = `${bottom}px`;
+            }
+            
+            if (bottom > fallingNotesArea.clientHeight) {
+              block.remove();
+            }
+          });
+        }
+        requestAnimationFrame(animateTimeline);
+      }
+      requestAnimationFrame(animateTimeline);
+
+      /* =========================================
+         5. Hardware MIDI & Mouse Fallback 
+      ========================================= */
+      const statusBadge = document.getElementById('midi-status-badge');
+
+      if (navigator.requestMIDIAccess) {
+        navigator.requestMIDIAccess().then(onMIDISuccess, onMIDIFailure);
+      } else {
+        if(statusBadge) statusBadge.innerHTML = '<span style="color: var(--accent);">●</span> MIDI Unsupported (Click Keys)';
+      }
+
+      function onMIDISuccess(midiAccess) {
+        if(statusBadge) statusBadge.innerHTML = '<span style="color: #10b981;">●</span> MIDI Connected';
+        for (let input of midiAccess.inputs.values()) { 
+           input.onmidimessage = async (msg) => {
+             await initAudio();
+             getMIDIMessage(msg);
+           };
+        }
+        midiAccess.onstatechange = (e) => { 
+           if (e.port.type === 'input' && e.port.state === 'connected') {
+              e.port.onmidimessage = async (msg) => {
+                await initAudio();
+                getMIDIMessage(msg);
+              };
+           }
+        };
+      }
+      function onMIDIFailure() { if(statusBadge) statusBadge.innerHTML = '<span style="color: var(--accent);">●</span> MIDI Blocked (Click Keys)'; }
+
+      function getMIDIMessage(message) {
+        const command = message.data[0] >> 4; const note = message.data[1]; const velocity = message.data.length > 2 ? message.data[2] : 0;
+        
+        if (command === 9 && velocity > 0) { 
+          noteOn(note); 
+        } 
+        else if (command === 8 || (command === 9 && velocity === 0)) { 
+          noteOff(note); 
+        } 
+        else if (command === 11 && note === 64) {
+          sustainPedal = (velocity >= 64);
+          if (!sustainPedal) {
+            sustainedNotes.forEach(n => {
+              if (!activeNotes.has(n)) {
+                const key = document.querySelector(`.piano > div[data-note="${n}"]`);
+                if (key) { key.classList.remove('active'); key.style.borderColor = ''; }
+                endTimelineBlock(n, true);
+                activeSynth.triggerRelease(Tone.Frequency(n, "midi").toNote());
+              }
+            });
+            sustainedNotes.clear();
+            analyzeChord();
+          }
+        }
+      }
+
+      function noteOn(note) {
+        const key = document.querySelector(`.piano > div[data-note="${note}"]`);
+        if (key) { key.classList.add('active'); key.style.borderColor = 'var(--accent)'; }
+        activeNotes.add(parseInt(note)); 
+        sustainedNotes.delete(parseInt(note));
+        analyzeChord();
+        spawnTimelineBlock(note);
+        
+        activeSynth.triggerAttack(Tone.Frequency(note, "midi").toNote());
+      }
+
+      function noteOff(note) {
+        activeNotes.delete(parseInt(note)); 
+        if (sustainPedal) {
+          sustainedNotes.add(parseInt(note));
+        } else {
+          const key = document.querySelector(`.piano > div[data-note="${note}"]`);
+          if (key) { key.classList.remove('active'); key.style.borderColor = ''; }
+          
+          activeSynth.triggerRelease(Tone.Frequency(note, "midi").toNote());
+        }
+        analyzeChord();
+        endTimelineBlock(note);
+      }
+
+      // Silent note-set used by the Guitar Neck module: updates held notes, piano keys, roll and chord analysis
+      window.fhSetNotes = function (arr) {
+        const target = new Set(arr.map(n => parseInt(n, 10)));
+        Array.from(activeNotes).forEach(n => {
+          if (!target.has(n)) {
+            activeNotes.delete(n);
+            sustainedNotes.delete(n);
+            try { activeSynth.triggerRelease(Tone.Frequency(n, "midi").toNote()); } catch (e) {}
+            endTimelineBlock(n);
+          }
+        });
+        target.forEach(n => {
+          if (!activeNotes.has(n)) {
+            activeNotes.add(n);
+            sustainedNotes.delete(n);
+            spawnTimelineBlock(n);
+          }
+        });
+        document.querySelectorAll('.piano > div[data-note]').forEach(k => {
+          const n = parseInt(k.dataset.note, 10);
+          if (activeNotes.has(n)) { k.classList.add('active'); k.style.borderColor = 'var(--accent)'; }
+          else { k.classList.remove('active'); k.style.borderColor = ''; }
+        });
+        analyzeChord();
+      };
+
+      const keys = document.querySelectorAll('.piano > div');
+      keys.forEach(key => {
+        const handleDown = async (e) => {
+           if (e && e.cancelable) e.preventDefault();
+           await initAudio();
+           noteOn(key.dataset.note);
+        };
+        const handleUp = (e) => {
+           if (e && e.cancelable) e.preventDefault();
+           noteOff(key.dataset.note);
+        };
+        
+        key.addEventListener('mousedown', handleDown);
+        key.addEventListener('mouseup', handleUp);
+        key.addEventListener('mouseleave', () => noteOff(key.dataset.note));
+        key.addEventListener('touchstart', handleDown, {passive: false});
+        key.addEventListener('touchend', handleUp, {passive: false});
+      });
+
+      if(statusBadge && statusBadge.textContent.includes('Loading Engine')) {
+        statusBadge.innerHTML = '<span style="color: var(--text-muted);">●</span> Ready for Input';
+      }
+
+      /* =========================================
+         6. Screen & Audio Capture Engine
+      ========================================= */
+      const btnCapture = document.getElementById('btn-capture');
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let videoStream = null;
+      let audioDest = null;
+
+      if (btnCapture) {
+        btnCapture.addEventListener('click', async () => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            stopRecording();
+          } else {
+            await startRecording();
+          }
+        });
+      }
+
+      async function startRecording() {
+        try {
+          await initAudio(); 
+          
+          videoStream = await navigator.mediaDevices.getDisplayMedia({ 
+            video: { 
+              displaySurface: "browser",
+              preferCurrentTab: true 
+            }, 
+            audio: false 
+          });
+          
+          if (!audioDest) {
+            audioDest = Tone.context.createMediaStreamDestination();
+            Tone.Destination.connect(audioDest);
+          }
+          
+          const combinedStream = new MediaStream([
+            ...videoStream.getVideoTracks(),
+            ...audioDest.stream.getAudioTracks()
+          ]);
+
+          const mimeTypes = [
+            'video/mp4;codecs=avc1,mp4a.40.2', 
+            'video/mp4',
+            'video/webm;codecs=vp9,opus',
+            'video/webm'
+          ];
+          
+          let selectedMimeType = '';
+          for (const mime of mimeTypes) {
+            if (MediaRecorder.isTypeSupported(mime)) {
+              selectedMimeType = mime;
+              break;
+            }
+          }
+          
+          mediaRecorder = new MediaRecorder(combinedStream, { mimeType: selectedMimeType });
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: selectedMimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            
+            const extension = selectedMimeType.includes('mp4') ? 'mp4' : 'webm';
+            a.download = `FretHarmonix_Performance_${Date.now()}.${extension}`;
+            
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+              document.body.removeChild(a);
+              window.URL.revokeObjectURL(url);
+            }, 100);
+            recordedChunks = [];
+          };
+
+          videoStream.getVideoTracks()[0].onended = stopRecording;
+
+          mediaRecorder.start();
+          
+          btnCapture.innerHTML = '<span style="color:#ef4444; font-size: 1.2rem; line-height:0.5;">●</span> Recording';
+          btnCapture.style.borderColor = '#ef4444';
+          btnCapture.style.color = '#ef4444';
+          btnCapture.style.background = 'rgba(239, 68, 68, 0.1)';
+        } catch (err) {
+          console.warn("Screen capture was canceled or failed:", err);
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        if (videoStream) {
+          videoStream.getTracks().forEach(t => t.stop());
+        }
+        btnCapture.innerHTML = '⏺ Capture';
+        btnCapture.style.borderColor = '';
+        btnCapture.style.color = '';
+        btnCapture.style.background = '';
+      }
+
+      // ---- Piano height resizer (from v2.7) ----
+      const pianoResizer = document.getElementById('piano-resizer');
+      const pianoKeysEl = document.getElementById('piano-container');
+      let isResizingPiano = false;
+      let lastPianoY = 0;
+      const startPianoResize = (y) => { isResizingPiano = true; lastPianoY = y; document.body.style.cursor = 'ns-resize'; };
+      const doPianoResize = (y) => {
+        if (!isResizingPiano) return;
+        const delta = lastPianoY - y;
+        lastPianoY = y;
+        let h = pianoKeysEl.offsetHeight + delta;
+        if (h < 80) h = 80;
+        if (h > 400) h = 400;
+        pianoKeysEl.style.height = h + 'px';
+      };
+      const stopPianoResize = () => { if (isResizingPiano) { isResizingPiano = false; document.body.style.cursor = ''; } };
+      pianoResizer.addEventListener('mousedown', (e) => startPianoResize(e.clientY));
+      document.addEventListener('mousemove', (e) => doPianoResize(e.clientY));
+      document.addEventListener('mouseup', stopPianoResize);
+      pianoResizer.addEventListener('touchstart', (e) => startPianoResize(e.touches[0].clientY), { passive: true });
+      document.addEventListener('touchmove', (e) => doPianoResize(e.touches[0].clientY), { passive: true });
+      document.addEventListener('touchend', stopPianoResize);
+
+    });
+  </script>
+  <script>
+    /* Guitar Neck module (ported from FretHarmonix v1.1).
+       Keeps its own fret state and talks to the Studio through
+       window.fhSetNotes (silent note set) and window.fhNotesChanged (hook). */
+    (function () {
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const INTERVAL_NAMES = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', '#5', '6', 'b7', '7'];
+      const GX_TUNINGS = {
+        standard: [64, 59, 55, 50, 45, 40],
+        dropD:    [64, 59, 55, 50, 45, 38],
+        halfDown: [63, 58, 54, 49, 44, 39],
+        dadgad:   [62, 57, 55, 50, 45, 38],
+        openD:    [62, 57, 54, 50, 45, 38],
+        openG:    [62, 59, 55, 50, 43, 38]
+      };
+      const GX_PRESETS = {
+        'C Maj':      [0, 1, 0, 2, 3, -1],
+        'G Cowboy':   [3, 0, 0, 0, 2, 3],
+        'D Maj':      [2, 3, 2, 0, -1, -1],
+        'A min':      [0, 1, 2, 2, 0, -1],
+        'E7 (Blues)': [0, 0, 1, 0, 2, 0],
+        'F Barre':    [1, 1, 2, 3, 3, 1],
+        'E7#9 Hendrix': [0, 8, 7, 6, 7, 0],
+        'Dm9 Drop 2': [5, 5, 5, 3, 5, -1]
+      };
+      const GX_LIBRARY = [
+        { name: 'Major', symbol: '', intervals: [0, 4, 7], formula: ['1', '3', '5'], quality: 'Major Triad' },
+        { name: 'Minor', symbol: 'm', intervals: [0, 3, 7], formula: ['1', 'b3', '5'], quality: 'Minor Triad' },
+        { name: 'Dominant 7th', symbol: '7', intervals: [0, 4, 7, 10], formula: ['1', '3', '5', 'b7'], quality: 'Dominant 7th' },
+        { name: 'Major 7th', symbol: 'maj7', intervals: [0, 4, 7, 11], formula: ['1', '3', '5', '7'], quality: 'Major 7th' },
+        { name: 'Minor 7th', symbol: 'm7', intervals: [0, 3, 7, 10], formula: ['1', 'b3', '5', 'b7'], quality: 'Minor 7th' },
+        { name: 'Diminished', symbol: 'dim', intervals: [0, 3, 6], formula: ['1', 'b3', 'b5'], quality: 'Diminished Triad' },
+        { name: 'Diminished 7th', symbol: 'dim7', intervals: [0, 3, 6, 9], formula: ['1', 'b3', 'b5', 'bb7'], quality: 'Diminished 7th' },
+        { name: 'Half-Diminished', symbol: 'm7b5', intervals: [0, 3, 6, 10], formula: ['1', 'b3', 'b5', 'b7'], quality: 'Half-Diminished' },
+        { name: 'Augmented', symbol: 'aug', intervals: [0, 4, 8], formula: ['1', '3', '#5'], quality: 'Augmented Triad' },
+        { name: 'Suspended 4th', symbol: 'sus4', intervals: [0, 5, 7], formula: ['1', '4', '5'], quality: 'Suspension' },
+        { name: 'Suspended 2nd', symbol: 'sus2', intervals: [0, 2, 7], formula: ['1', '2', '5'], quality: 'Suspension' },
+        { name: 'Add 9', symbol: 'add9', intervals: [0, 2, 4, 7], formula: ['1', '2', '3', '5'], quality: 'Added Tone' },
+        { name: 'Minor 9th', symbol: 'm9', intervals: [0, 2, 3, 7, 10], formula: ['1', 'b3', '5', 'b7', '9'], quality: 'Minor 9th' },
+        { name: 'Dominant 9th', symbol: '9', intervals: [0, 2, 4, 7, 10], formula: ['1', '3', '5', 'b7', '9'], quality: 'Dominant 9th' },
+        { name: 'Hendrix 7#9', symbol: '7#9', intervals: [0, 3, 4, 7, 10], formula: ['1', '3', '5', 'b7', '#9'], quality: 'Altered Dominant' },
+        { name: 'Power Chord', symbol: '5', intervals: [0, 7], formula: ['1', '5'], quality: 'Dyad / Power Chord' }
+      ];
+      const KEY_DEGREES = {
+        'C':  ['I', 'bII', 'ii', 'bIII', 'iii', 'IV', '#IV', 'V', 'bVI', 'vi', 'bVII', 'vii°'],
+        'G':  ['IV', 'bV', 'V', 'bVI', 'vi', 'bVII', 'vii°', 'I', 'bII', 'ii', 'bIII', 'iii'],
+        'D':  ['bVII', 'vii°', 'I', 'bII', 'ii', 'bIII', 'iii', 'IV', 'bV', 'V', 'bVI', 'vi'],
+        'A':  ['V', 'bVI', 'vi', 'bVII', 'vii°', 'I', 'bII', 'ii', 'bIII', 'iii', 'IV', 'bV'],
+        'E':  ['ii', 'bIII', 'iii', 'IV', 'bV', 'V', 'bVI', 'vi', 'bVII', 'vii°', 'I', 'bII'],
+        'B':  ['vi', 'bVII', 'vii°', 'I', 'bII', 'ii', 'bIII', 'iii', 'IV', 'bV', 'V', 'bVI'],
+        'F':  ['V', 'bVI', 'vi', 'bVII', 'vii°', 'I', 'bII', 'ii', 'bIII', 'iii', 'IV', 'bV'],
+        'Bb': ['ii', 'bIII', 'iii', 'IV', 'bV', 'V', 'bVI', 'vi', 'bVII', 'vii°', 'I', 'bII'],
+        'Eb': ['vi', 'bVII', 'vii°', 'I', 'bII', 'ii', 'bIII', 'iii', 'IV', 'bV', 'V', 'bVI'],
+        'Ab': ['iii', 'IV', 'bV', 'V', 'bVI', 'vi', 'bVII', 'vii°', 'I', 'bII', 'ii', 'bIII']
+      };
+
+      // State: index 0 = high E ... 5 = low E. -1 muted, 0 open, n = fret.
+      let gxTuning = 'standard';
+      let gxCapo = 0;
+      let gxKey = 'C';
+      let gxMode = 'notes';
+      let gxStart = 0;
+      let gxFrets = [-1, -1, -1, -1, -1, -1];
+      let gxBusy = false;
+      let gxAudio = null;
+
+      /* ---------- Guitar synth (strum / arp) ---------- */
+      function gxCtx() {
+        if (!gxAudio) gxAudio = new (window.AudioContext || window.webkitAudioContext)();
+        if (gxAudio.state === 'suspended') gxAudio.resume();
+        return gxAudio;
+      }
+      function gxPlay(midi, vel, delay) {
+        try {
+          const ctx = gxCtx();
+          const t = ctx.currentTime + delay;
+          const f = 440 * Math.pow(2, (midi - 69) / 12);
+          const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter(), g = ctx.createGain();
+          o1.type = 'triangle'; o1.frequency.setValueAtTime(f, t);
+          o2.type = 'sawtooth'; o2.frequency.setValueAtTime(f * 1.002, t);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(10000, f * 5), t);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(120, f * 0.9), t + 1.2);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vel * 0.35, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+          o1.connect(filter); o2.connect(filter); filter.connect(g); g.connect(ctx.destination);
+          o1.start(t); o2.start(t); o1.stop(t + 2.5); o2.stop(t + 2.5);
+        } catch (e) { console.error('Guitar synth error:', e); }
+      }
+
+      /* ---------- Note bridge ---------- */
+      function gxNotes() {
+        const out = [];
+        for (let s = 0; s < 6; s++) {
+          if (gxFrets[s] >= 0) out.push(GX_TUNINGS[gxTuning][s] + gxCapo + gxFrets[s]);
+        }
+        return out;
+      }
+
+      // Push the neck's notes into the Studio silently (no double sound), then redraw.
+      function gxPush() {
+        gxBusy = true;
+        try { if (window.fhSetNotes) window.fhSetNotes(gxNotes(), true); }
+        finally { gxBusy = false; }
+        gxRender();
+      }
+
+      // Map notes that came from MIDI / piano keys onto the neck (lowest frets, one note per string).
+      function gxMapNotes(notes) {
+        const frets = [-1, -1, -1, -1, -1, -1];
+        const used = [false, false, false, false, false, false];
+        const sorted = [...notes].sort((a, b) => a - b);
+        sorted.forEach(midi => {
+          let best = -1, bestFret = 99;
+          for (let s = 0; s < 6; s++) {
+            if (used[s]) continue;
+            const f = midi - (GX_TUNINGS[gxTuning][s] + gxCapo);
+            if (f >= 0 && f <= 15 && f < bestFret) { best = s; bestFret = f; }
+          }
+          if (best !== -1) { used[best] = true; frets[best] = bestFret; }
+        });
+        return frets;
+      }
+
+      // Called by the Studio whenever its held notes change.
+      window.fhNotesChanged = function (notes) {
+        if (gxBusy) return;
+        const want = [...notes].sort((a, b) => a - b).join(',');
+        const have = gxNotes().sort((a, b) => a - b).join(',');
+        if (want !== have) gxFrets = gxMapNotes(notes);
+        gxRender();
+      };
+
+      function gxStrum(dir) {
+        const items = [];
+        for (let s = 0; s < 6; s++) {
+          if (gxFrets[s] >= 0) items.push(GX_TUNINGS[gxTuning][s] + gxCapo + gxFrets[s]);
+        }
+        if (!items.length) return;
+        const order = dir === 'down' ? items.slice().reverse() : items;
+        order.forEach((m, i) => gxPlay(m, 0.85, i * 0.038));
+      }
+      function gxArp() {
+        const items = [];
+        for (let s = 5; s >= 0; s--) {
+          if (gxFrets[s] >= 0) items.push(GX_TUNINGS[gxTuning][s] + gxCapo + gxFrets[s]);
+        }
+        items.forEach((m, i) => gxPlay(m, 0.8, i * 0.16));
+      }
+
+      /* ---------- Theory ---------- */
+      function analyzeVoicing(midis, key) {
+        if (!midis || midis.length === 0) return null;
+        const sorted = [...midis].sort((a, b) => a - b);
+        const lowestPc = sorted[0] % 12;
+        const bassName = NOTE_NAMES[lowestPc];
+        const pcs = Array.from(new Set(sorted.map(n => n % 12)));
+        let best = null, bestScore = -1;
+        for (const root of pcs) {
+          const rootIntervals = pcs.map(pc => (pc - root + 12) % 12).sort((a, b) => a - b);
+          for (const t of GX_LIBRARY) {
+            const match = t.intervals.filter(i => rootIntervals.includes(i)).length;
+            const extra = rootIntervals.filter(i => !t.intervals.includes(i)).length;
+            if (match < 2) continue;
+            let score = match * 12 - extra * 6;
+            if (match === t.intervals.length) score += 20;
+            if (root === lowestPc) score += 15;
+            if (score > bestScore) {
+              bestScore = score;
+              const rootName = NOTE_NAMES[root];
+              let inversion = 'Root Position';
+              if (lowestPc !== root) {
+                const bi = (lowestPc - root + 12) % 12;
+                if (bi === 3 || bi === 4) inversion = '1st Inversion';
+                else if (bi === 7) inversion = '2nd Inversion';
+                else if (bi === 10 || bi === 11) inversion = '3rd Inversion';
+                else inversion = `Slash (${bassName} Bass)`;
+              }
+              const degrees = KEY_DEGREES[key] || KEY_DEGREES.C;
+              let roman = degrees[(root - NOTE_NAMES.indexOf(key) + 12) % 12] || 'I';
+              if (t.symbol === 'm' || t.symbol === 'm7') roman = roman.toLowerCase();
+              best = {
+                root: rootName, rootPc: root,
+                symbol: rootName + t.symbol + (lowestPc !== root ? `/${bassName}` : ''),
+                fullName: `${rootName} ${t.name}`,
+                formula: t.formula, quality: t.quality,
+                inversion, bass: bassName,
+                roman: roman + (t.symbol ? `^${t.symbol}` : '')
+              };
+            }
+          }
+        }
+        if (!best) {
+          return {
+            root: bassName, rootPc: lowestPc, symbol: bassName + ' (Custom)',
+            fullName: `${bassName} Custom Cluster`,
+            formula: pcs.map(p => INTERVAL_NAMES[(p - lowestPc + 12) % 12]),
+            quality: 'Harmonic Cluster', inversion: 'Root Position', bass: bassName, roman: '?'
+          };
+        }
+        return best;
+      }
+
+      function gxFingering(frets) {
+        const fingers = [null, null, null, null, null, null];
+        const active = [];
+        frets.forEach((f, idx) => { if (f > 0) active.push({ idx, fret: f }); });
+        active.sort((a, b) => a.fret - b.fret);
+        let finger = 1, last = null;
+        active.forEach(item => {
+          if (last !== null && item.fret > last) finger = Math.min(4, finger + 1);
+          fingers[item.idx] = finger;
+          last = item.fret;
+        });
+        return fingers;
+      }
+
+      function gxVoicings(a) {
+        if (!a || a.rootPc === undefined) return [];
+        const rootPc = a.rootPc, rootName = a.root;
+        const isMinor = a.quality.includes('Minor');
+        const is7th = a.symbol.includes('7');
+        const isMaj7 = a.symbol.includes('maj7');
+        const out = [];
+        let r6 = (rootPc - 4 + 12) % 12; if (r6 === 0) r6 = 12;
+        if (isMinor) out.push({ name: `${rootName}m (Barre 6th, Fret ${r6})`, type: 'CAGED E-shape', frets: [r6, r6, r6, r6 + 2, r6 + 2, r6] });
+        else if (isMaj7) out.push({ name: `${rootName}maj7 (Root 6th, Fret ${r6})`, type: 'Jazz Barre', frets: [-1, r6 + 2, r6 + 1, r6 + 1, -1, r6] });
+        else if (is7th) out.push({ name: `${rootName}7 (Dominant 6th, Fret ${r6})`, type: 'Blues / Funk', frets: [r6, r6, r6 + 1, r6, r6 + 2, r6] });
+        else out.push({ name: `${rootName} Maj (Barre 6th, Fret ${r6})`, type: 'CAGED E-shape', frets: [r6, r6, r6 + 1, r6 + 2, r6 + 2, r6] });
+
+        const r5 = (rootPc - 9 + 12) % 12;
+        if (isMinor) out.push({ name: `${rootName}m (Barre 5th, Fret ${r5})`, type: 'CAGED A-shape', frets: [r5, r5 + 1, r5 + 2, r5 + 2, r5, -1] });
+        else if (isMaj7) out.push({ name: `${rootName}maj7 (Jazz Shell, Fret ${r5})`, type: 'Jazz Shell', frets: [-1, r5 + 2, r5 + 1, r5 + 2, r5, -1] });
+        else if (is7th) out.push({ name: `${rootName}7 (Drop 2, Fret ${r5})`, type: 'Drop 2', frets: [-1, r5 + 2, r5, r5 + 2, r5, -1] });
+        else out.push({ name: `${rootName} Maj (Barre 5th, Fret ${r5})`, type: 'CAGED A-shape', frets: [r5, r5 + 2, r5 + 2, r5 + 2, r5, -1] });
+        return out.filter(v => v.frets.every(f => f === -1 || (f >= 0 && f <= 15)));
+      }
+
+      /* ---------- Chord box (vertical 5-fret diagram) ---------- */
+      function gxRenderBox(a) {
+        const svg = document.getElementById('gx-chordbox');
+        if (!svg) return;
+        // View order: index 0 = low E ... 5 = high E
+        const frets = [gxFrets[5], gxFrets[4], gxFrets[3], gxFrets[2], gxFrets[1], gxFrets[0]];
+        const fretted = frets.filter(f => f > 0);
+        if (fretted.length) {
+          const mn = Math.min(...fretted), mx = Math.max(...fretted);
+          if (mn < gxStart + 1 || mx > gxStart + 5) {
+            gxStart = mx <= 5 ? 0 : Math.max(0, mn - 1);
+            gxUpdateSlider();
+          }
+        }
+        const startX = 64, startY = 66, stringSpacing = 28, fretSpacing = 38, numFrets = 5;
+        const width = stringSpacing * 5, height = fretSpacing * numFrets;
+        const el = [];
+        el.push(`<rect x="0" y="0" width="280" height="400" fill="#ffffff" rx="12" />`);
+        if (gxStart === 0) {
+          el.push(`<rect x="${startX - 2}" y="${startY - 6}" width="${width + 4}" height="6" fill="#000" rx="1.5" />`);
+          el.push(`<line x1="${startX}" y1="${startY + 3}" x2="${startX + width}" y2="${startY + 3}" stroke="#000" stroke-width="1.8" />`);
+        } else {
+          el.push(`<line x1="${startX}" y1="${startY}" x2="${startX + width}" y2="${startY}" stroke="#000" stroke-width="2.5" />`);
+          el.push(`<text x="${startX - 36}" y="${startY + 20}" font-family="sans-serif" font-size="15" font-weight="900" fill="#000">${gxStart + 1}fr</text>`);
+        }
+        for (let f = 1; f <= numFrets; f++) {
+          const yc = startY + (f - 0.5) * fretSpacing;
+          el.push(`<text x="${startX - 22}" y="${yc + 6}" font-family="sans-serif" font-size="20" font-weight="700" fill="#000" text-anchor="middle">${gxStart + f}</text>`);
+        }
+        for (let f = 1; f <= numFrets; f++) {
+          const y = startY + f * fretSpacing;
+          el.push(`<line x1="${startX}" y1="${y}" x2="${startX + width}" y2="${y}" stroke="#000" stroke-width="2" />`);
+        }
+        const gauges = [3.4, 2.8, 2.4, 1.9, 1.5, 1.2];
+        for (let s = 0; s < 6; s++) {
+          const x = startX + s * stringSpacing;
+          el.push(`<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + height + 8}" stroke="#000" stroke-width="${gauges[s]}" stroke-linecap="round" />`);
+        }
+        const fingers = gxFingering(frets);
+        for (let s = 0; s < 6; s++) {
+          const x = startX + s * stringSpacing;
+          const fv = frets[s];
+          const si = 5 - s;
+          const openMidi = GX_TUNINGS[gxTuning][si] + gxCapo;
+          const openLetter = NOTE_NAMES[openMidi % 12];
+          el.push(`<rect x="${x - 14}" y="${startY - 44}" width="28" height="38" fill="transparent" style="cursor:pointer" onclick="gxNutClick(${si})" />`);
+          if (fv === -1) {
+            el.push(`<text x="${x}" y="${startY - 16}" font-family="sans-serif" font-size="24" font-weight="900" fill="#000" text-anchor="middle" style="cursor:pointer" onclick="gxNutClick(${si})">✕</text>`);
+          } else if (fv === 0) {
+            el.push(`<circle cx="${x}" cy="${startY - 20}" r="12" fill="#000" style="cursor:pointer" onclick="gxNutClick(${si})" />`);
+            el.push(`<text x="${x}" y="${startY - 15.5}" font-family="sans-serif" font-size="12" font-weight="800" fill="#fff" text-anchor="middle" style="cursor:pointer" onclick="gxNutClick(${si})">${openLetter}</text>`);
+          } else {
+            const rel = fv - gxStart;
+            if (rel >= 1 && rel <= numFrets) {
+              const ny = startY + (rel - 0.5) * fretSpacing;
+              const m = openMidi + fv;
+              let label = NOTE_NAMES[m % 12];
+              if (gxMode === 'intervals' && a && a.rootPc !== undefined) label = INTERVAL_NAMES[(m % 12 - a.rootPc + 12) % 12];
+              el.push(`<circle cx="${x}" cy="${ny}" r="14" fill="#000" style="cursor:pointer" onclick="gxCellClick(${si}, ${fv})" />`);
+              el.push(`<text x="${x}" y="${ny + 5}" font-family="sans-serif" font-size="13" font-weight="800" fill="#fff" text-anchor="middle" style="cursor:pointer" onclick="gxCellClick(${si}, ${fv})">${label}</text>`);
+            }
+          }
+          for (let f = 1; f <= numFrets; f++) {
+            const abs = gxStart + f;
+            const cy = startY + (f - 1) * fretSpacing;
+            el.push(`<rect x="${x - 13}" y="${cy + 2}" width="26" height="${fretSpacing - 4}" fill="transparent" style="cursor:pointer" onclick="gxCellClick(${si}, ${abs})" />`);
+          }
+          if (fingers[s]) el.push(`<text x="${x}" y="${startY + height + 32}" font-family="sans-serif" font-size="19" font-weight="700" fill="#000" text-anchor="middle">${fingers[s]}</text>`);
+        }
+        el.push(`<text x="${startX + width / 2}" y="${startY + height + 68}" font-family="sans-serif" font-size="30" font-weight="900" fill="#000" text-anchor="middle">${a ? a.symbol : '--'}</text>`);
+        svg.innerHTML = el.join('');
+      }
+
+      window.gxNutClick = function (s) {
+        if (gxFrets[s] === 0) gxFrets[s] = -1;
+        else gxFrets[s] = 0;
+        gxPush(); gxStrum('down');
+      };
+      window.gxCellClick = function (s, f) {
+        gxFrets[s] = gxFrets[s] === f ? -1 : f;
+        gxPush(); gxStrum('down');
+      };
+
+      /* ---------- Fretboard ---------- */
+      function gxRenderNeck(a) {
+        const fb = document.getElementById('gx-fretboard');
+        if (!fb) return;
+        fb.innerHTML = '';
+        const markers = [3, 5, 7, 9, 12, 15];
+        const opens = GX_TUNINGS[gxTuning].map(b => b + gxCapo);
+        for (let s = 0; s < 6; s++) {
+          const row = document.createElement('div');
+          row.className = 'gx-str';
+          const wire = document.createElement('div');
+          wire.className = 'gx-wire';
+          wire.style.height = (1 + s * 0.55) + 'px';
+          row.appendChild(wire);
+
+          const nut = document.createElement('button');
+          const st = gxFrets[s];
+          nut.className = 'gx-nut' + (st === 0 ? ' open' : '') + (st === -1 ? ' mute' : '');
+          nut.textContent = st === -1 ? '✕' : NOTE_NAMES[opens[s] % 12];
+          nut.onclick = () => window.gxNutClick(s);
+          row.appendChild(nut);
+
+          for (let f = 1; f <= 15; f++) {
+            const cell = document.createElement('div');
+            cell.className = 'gx-cell';
+            if (f === 1) cell.style.borderLeft = '5px solid #e7e5e4';
+            if (s === 2 && markers.includes(f)) {
+              const d = document.createElement('div');
+              d.className = 'gx-dot';
+              if (f === 12) d.style.left = '40%';
+              cell.appendChild(d);
+            }
+            if (st === f) {
+              const m = opens[s] + f;
+              let label = NOTE_NAMES[m % 12];
+              if (gxMode === 'intervals' && a && a.rootPc !== undefined) label = INTERVAL_NAMES[(m % 12 - a.rootPc + 12) % 12];
+              const b = document.createElement('div');
+              b.className = 'gx-badge';
+              b.textContent = label;
+              cell.appendChild(b);
+            }
+            cell.onclick = () => window.gxCellClick(s, f);
+            row.appendChild(cell);
+          }
+          fb.appendChild(row);
+        }
+        const nums = document.createElement('div');
+        nums.className = 'gx-nums';
+        const nl = document.createElement('div');
+        nl.className = 'nutl';
+        nl.textContent = 'NUT';
+        nums.appendChild(nl);
+        for (let f = 1; f <= 15; f++) {
+          const c = document.createElement('div');
+          c.textContent = f;
+          if (markers.includes(f)) c.style.color = 'var(--accent)';
+          nums.appendChild(c);
+        }
+        fb.appendChild(nums);
+      }
+
+      /* ---------- Panel text ---------- */
+      function gxRenderText(a) {
+        const chord = document.getElementById('gx-chord');
+        const formula = document.getElementById('gx-formula');
+        const roman = document.getElementById('gx-roman');
+        const inv = document.getElementById('gx-inversion');
+        const notesEl = document.getElementById('gx-notes');
+        const notes = gxNotes().sort((x, y) => x - y);
+        if (!a) {
+          chord.textContent = '--';
+          formula.innerHTML = '<span class="gx-kicker" style="text-transform:none;font-weight:400;">Pluck strings or click frets to analyze</span>';
+          roman.textContent = '--';
+          inv.textContent = 'Root Position';
+          notesEl.innerHTML = '<span class="gx-kicker" style="text-transform:none;font-weight:400;">No notes active</span>';
+          return;
+        }
+        chord.textContent = a.symbol;
+        roman.textContent = `${a.roman} (Key ${gxKey})`;
+        inv.textContent = `${a.inversion} · Bass ${a.bass}`;
+        formula.innerHTML = a.formula.map(f => `<span class="gx-chip">${f}</span>`).join('');
+        notesEl.innerHTML = notes.map(m => {
+          const name = NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+          const iv = INTERVAL_NAMES[(m % 12 - a.rootPc + 12) % 12];
+          return `<span class="gx-chip">${name} <span style="opacity:.6">(${iv})</span></span>`;
+        }).join('');
+      }
+
+      /* ---------- Master render ---------- */
+      function gxRender() {
+        const notes = gxNotes().sort((x, y) => x - y);
+        const a = analyzeVoicing(notes, gxKey);
+        gxRenderText(a);
+        gxRenderBox(a);
+        gxRenderNeck(a);
+        gxRenderVoicings(a);
+      }
+
+      function gxRenderVoicings(a) {
+        const box = document.getElementById('gx-voicings');
+        if (!box) return;
+        box.innerHTML = '';
+        if (!a) {
+          box.innerHTML = '<span class="gx-kicker" style="text-transform:none;font-weight:400;">Play notes to see playable shapes across the neck</span>';
+          return;
+        }
+        gxVoicings(a).forEach(v => {
+          const b = document.createElement('button');
+          b.className = 'gx-btn';
+          b.textContent = `${v.name} · ${v.type}`;
+          b.onclick = () => { gxFrets = v.frets.slice(); gxPush(); gxStrum('down'); };
+          box.appendChild(b);
+        });
+      }
+
+      function gxUpdateSlider() {
+        const sl = document.getElementById('gx-slider');
+        const lab = document.getElementById('gx-slider-label');
+        const tag = document.getElementById('gx-pos-tag');
+        if (sl) sl.value = gxStart;
+        if (lab) lab.textContent = `${gxStart}–${gxStart + 5}`;
+        if (tag) tag.textContent = gxStart === 0 ? 'Frets 1–5 (Nut)' : `Frets ${gxStart + 1}–${gxStart + 5}`;
+      }
+
+      function setMode(mode) {
+        gxMode = mode;
+        document.getElementById('gx-mode-notes').classList.toggle('active', mode === 'notes');
+        document.getElementById('gx-mode-int').classList.toggle('active', mode === 'intervals');
+        gxRender();
+      }
+
+      /* ---------- Init ---------- */
+      document.addEventListener('DOMContentLoaded', () => {
+        const presets = document.getElementById('gx-presets');
+        Object.keys(GX_PRESETS).forEach(name => {
+          const b = document.createElement('button');
+          b.className = 'gx-btn';
+          b.textContent = name;
+          b.onclick = () => { gxFrets = GX_PRESETS[name].slice(); gxPush(); gxStrum('down'); };
+          presets.appendChild(b);
+        });
+
+        document.getElementById('gx-tuning').addEventListener('change', e => { gxTuning = e.target.value; gxPush(); });
+        document.getElementById('gx-capo').addEventListener('change', e => { gxCapo = parseInt(e.target.value, 10); gxPush(); });
+        document.getElementById('gx-key').addEventListener('change', e => { gxKey = e.target.value; gxRender(); });
+        document.getElementById('gx-mode-notes').addEventListener('click', () => setMode('notes'));
+        document.getElementById('gx-mode-int').addEventListener('click', () => setMode('intervals'));
+        document.getElementById('gx-mute').addEventListener('click', () => { gxFrets = [-1, -1, -1, -1, -1, -1]; gxPush(); });
+        document.getElementById('gx-clear').addEventListener('click', () => { gxFrets = [-1, -1, -1, -1, -1, -1]; gxPush(); });
+        document.getElementById('gx-strum-d').addEventListener('click', () => gxStrum('down'));
+        document.getElementById('gx-strum-u').addEventListener('click', () => gxStrum('up'));
+        document.getElementById('gx-arp').addEventListener('click', gxArp);
+
+        const shift = d => { gxStart = Math.max(0, Math.min(21, gxStart + d)); gxUpdateSlider(); gxRender(); };
+        document.getElementById('gx-prev').addEventListener('click', () => shift(-1));
+        document.getElementById('gx-next').addEventListener('click', () => shift(1));
+        document.getElementById('gx-nutbtn').addEventListener('click', () => { gxStart = 0; gxUpdateSlider(); gxRender(); });
+        document.getElementById('gx-slider').addEventListener('input', e => { gxStart = parseInt(e.target.value, 10); gxUpdateSlider(); gxRender(); });
+
+        gxRender();
+      });
+    })();
+  </script>
+</body>
+</html>
