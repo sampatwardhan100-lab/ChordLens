@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChordLens | Studio v3.0</title>
+  <title>ChordLens | Studio v3.1</title>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
@@ -258,10 +258,22 @@
     .roll-scroll { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; min-height: 0; }
     .roll-inner { flex: 1; min-width: 100%; display: flex; flex-direction: column; }
     .piano { touch-action: none; -webkit-touch-callout: none; }
+    .scrubber { cursor: pointer; touch-action: none; }
+    .btn-mode { white-space: nowrap; }
+    @media (max-width: 1400px) { .brand-area, .right-tools { min-width: auto; } .scrubber { width: 130px; } }
+    .scrubber::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+    .export-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); background: var(--bg-panel); border: 1px solid var(--border-light); border-radius: 6px; padding: 4px; z-index: 200; min-width: 210px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    .export-menu.open { display: block; }
+    .export-menu button { display: block; width: 100%; text-align: left; background: transparent; border: none; color: var(--text-main); padding: 0.5rem 0.65rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer; }
+    .export-menu button:hover { background: var(--bg-input); }
+    .cl-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bg-panel); border: 1px solid var(--accent); color: var(--text-main); padding: 0.55rem 1rem; border-radius: 6px; font-size: 0.85rem; z-index: 2000; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+    .cl-toast.show { opacity: 1; }
+    body.drop-hover::after { content: 'Drop a MIDI file to play it'; position: fixed; inset: 12px; border: 2px dashed var(--accent); border-radius: 12px; background: rgba(0,0,0,0.55); color: var(--text-main); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; z-index: 3000; pointer-events: none; }
     .gx-tab { font-family: var(--font-mono); opacity: 0.7; margin-left: 4px; }
     @media (max-width: 768px) {
       .top-bar { height: auto; flex-wrap: wrap; gap: 0.4rem; padding: 0.5rem 0.75rem; }
-      .transport-center { display: none; }
+      .transport-center { order: 4; width: 100%; justify-content: flex-start; }
+      .transport-center .scrubber { flex: 1; width: auto; }
       .mode-group { order: 3; width: 100%; overflow-x: auto; }
       .main-stage { padding: 0.75rem; gap: 0.75rem; }
       .panel { padding: 1rem; }
@@ -284,19 +296,25 @@
       </div>
       <div class="mode-group">
         <button class="btn-mode active">Live Input</button>
-        <button class="btn-mode soon" title="Coming soon">Load MIDI</button>
+        <button class="btn-mode" id="btn-load-midi" title="Open a .mid file (or drop one on the page)">Load MIDI</button><input type="file" id="midi-file" accept=".mid,.midi,audio/midi,audio/x-midi" style="display:none">
         <button class="btn-mode soon" title="Coming soon">Audio Extract</button>
       </div>
-      <div class="transport-center soon" title="Coming soon">
-        <button class="btn-icon">⏮</button>
-        <button class="btn-icon active">▶</button>
-        <button class="btn-icon">⏺</button>
-        <span style="color: var(--text-muted); font-size: 0.8rem; margin: 0 0.5rem;">1x</span>
-        <div class="scrubber"><div class="scrubber-fill"></div><div class="scrubber-thumb"></div></div>
+      <div class="transport-center">
+        <button class="btn-icon" id="tp-restart" title="Back to start">⏮</button>
+        <button class="btn-icon active" id="tp-play" title="Play / pause a MIDI file">▶</button>
+        <button class="btn-icon soon" title="Coming soon">⏺</button>
+        <button class="btn-mode" id="tp-speed" title="Playback speed" style="font-size: 0.8rem; margin: 0 0.25rem;">1x</button>
+        <span id="tp-time" style="color: var(--text-muted); font-size: 0.75rem; font-family: var(--font-mono); min-width: 84px; text-align: right;">0:00 / 0:00</span>
+        <div class="scrubber" id="tp-scrubber"><div class="scrubber-fill" id="tp-fill" style="width:0%"></div><div class="scrubber-thumb" id="tp-thumb" style="left:0%"></div></div>
       </div>
       <div class="right-tools">
         <button id="btn-capture" class="btn-outline" title="Record this tab with sound">⏺ Capture</button>
-        <button class="btn-outline accent soon" title="Coming soon">↓ Export</button>
+        <span style="position: relative;"><button class="btn-outline accent" id="btn-export">↓ Export</button>
+          <div id="export-menu" class="export-menu">
+            <button data-export="png">Chord diagram (PNG)</button>
+            <button data-export="svg">Chord diagram (SVG)</button>
+            <button data-export="mid">Current chord (MIDI file)</button>
+          </div></span>
         <button id="btn-mute" class="btn-icon" style="margin-left: 0.5rem;" title="Mute / unmute">🔊</button>
         <button id="btn-settings" class="btn-icon" style="margin-left: 0.5rem;" title="Settings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -573,7 +591,7 @@
         <h3>About</h3>
         <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
           <p><strong style="color: var(--text-main);">ChordLens Studio</strong></p>
-          <p>Version 3.0 (formerly FretHarmonix)</p>
+          <p>Version 3.1 (formerly FretHarmonix)</p>
           <p style="margin-top: 0.5rem;">Chord detection from MIDI, piano or guitar neck, key-aware spelling and Roman numerals, a voicing finder for any chord, and a built-in synth.</p>
         </div>
       </div>
@@ -1773,8 +1791,288 @@
         });
       });
 
+      /* =========================================
+         14. Toast
+      ========================================= */
+      const toastEl = document.createElement('div');
+      toastEl.className = 'cl-toast';
+      document.body.appendChild(toastEl);
+      let toastTimer = null;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      /* =========================================
+         15. MIDI file loading + playback
+      ========================================= */
+      function parseMidi(buf) {
+        const d = new DataView(buf);
+        let p = 0;
+        const str = (n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d.getUint8(p + i)); p += n; return s; };
+        const u32 = () => { const v = d.getUint32(p); p += 4; return v; };
+        const u16 = () => { const v = d.getUint16(p); p += 2; return v; };
+        const vlq = () => { let v = 0, b; do { b = d.getUint8(p++); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+        if (d.byteLength < 14 || str(4) !== 'MThd') throw new Error('This is not a MIDI file');
+        const headLen = u32();
+        u16(); // format
+        const tracks = u16(), division = u16();
+        p = 8 + headLen;
+        if (division & 0x8000) throw new Error('SMPTE-timed MIDI files are not supported');
+        const events = [];
+        let order = 0;
+        for (let t = 0; t < tracks && p + 8 <= d.byteLength; t++) {
+          const id = str(4), len = u32(), end = Math.min(p + len, d.byteLength);
+          if (id !== 'MTrk') { p = end; continue; }
+          let tick = 0, running = 0;
+          while (p < end) {
+            tick += vlq();
+            let status = d.getUint8(p);
+            if (status & 0x80) p++; else status = running;
+            if (status === 0xFF) {
+              const type = d.getUint8(p++), l = vlq();
+              if (type === 0x51 && l === 3) events.push({ tick, kind: 'tempo', us: (d.getUint8(p) << 16) | (d.getUint8(p + 1) << 8) | d.getUint8(p + 2), o: order++ });
+              p += l;
+              if (type === 0x2F) break;
+              continue;
+            }
+            if (status === 0xF0 || status === 0xF7) { p += vlq(); continue; }
+            if (!(status & 0x80)) break; // corrupt data
+            running = status;
+            const hi = status >> 4, ch = status & 15;
+            const a = d.getUint8(p++);
+            const b = (hi === 0xC || hi === 0xD) ? 0 : d.getUint8(p++);
+            if (ch === 9) continue; // skip drums
+            if (hi === 9 && b > 0) events.push({ tick, kind: 'on', n: a, v: b / 127, o: order++ });
+            else if (hi === 8 || (hi === 9 && b === 0)) events.push({ tick, kind: 'off', n: a, o: order++ });
+            else if (hi === 0xB && a === 64) events.push({ tick, kind: 'pedal', down: b >= 64, o: order++ });
+          }
+          p = end;
+        }
+        const rank = { tempo: 0, off: 1, pedal: 2, on: 3 };
+        events.sort((x, y) => x.tick - y.tick || rank[x.kind] - rank[y.kind] || x.o - y.o);
+        let us = 500000, lastTick = 0, sec = 0;
+        const out = [];
+        for (const e of events) {
+          sec += (e.tick - lastTick) * us / 1e6 / division;
+          lastTick = e.tick;
+          if (e.kind === 'tempo') { us = e.us; continue; }
+          out.push({ t: sec, kind: e.kind, n: e.n, v: e.v, down: e.down });
+        }
+        if (!out.some(e => e.kind === 'on')) throw new Error('No playable notes found (drum-only or empty file)');
+        return { events: out, duration: out[out.length - 1].t };
+      }
+
+      const player = { song: null, name: '', pos: 0, idx: 0, playing: false, rate: 1, last: 0, sounding: new Set() };
+      const RATES = [1, 0.75, 0.5];
+      const playBtn = $('tp-play'), speedBtn = $('tp-speed'), scrub = $('tp-scrubber');
+      const fmtTime = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+      function updateScrubber() {
+        const dur = player.song ? player.song.duration : 0;
+        const pct = dur ? Math.min(100, (player.pos / dur) * 100) : 0;
+        $('tp-fill').style.width = pct + '%';
+        $('tp-thumb').style.left = pct + '%';
+        $('tp-time').textContent = `${fmtTime(player.pos)} / ${fmtTime(dur)}`;
+        playBtn.textContent = player.playing ? '⏸' : '▶';
+      }
+      function playerReleaseAll() {
+        player.sounding.forEach(n => noteOff(n));
+        player.sounding.clear();
+        if (sustainPedal) pedal(false);
+      }
+      function playerTick(now) {
+        if (!player.playing) return;
+        player.pos += ((now - player.last) / 1000) * player.rate;
+        player.last = now;
+        const ev = player.song.events;
+        while (player.idx < ev.length && ev[player.idx].t <= player.pos) {
+          const e = ev[player.idx++];
+          if (e.kind === 'on') {
+            if (player.sounding.has(e.n)) noteOff(e.n);
+            noteOn(e.n, Math.max(0.15, e.v));
+            player.sounding.add(e.n);
+          } else if (e.kind === 'off') {
+            if (player.sounding.has(e.n)) { noteOff(e.n); player.sounding.delete(e.n); }
+          } else if (e.kind === 'pedal') pedal(e.down);
+        }
+        if (player.pos >= player.song.duration + 0.4) {
+          playerPause();
+          player.pos = 0; player.idx = 0;
+          updateScrubber();
+          return;
+        }
+        updateScrubber();
+        requestAnimationFrame(playerTick);
+      }
+      function playerPlay() {
+        if (!player.song) { $('midi-file').click(); return; }
+        initAudio();
+        if (player.playing) return;
+        player.playing = true;
+        player.last = performance.now();
+        updateScrubber();
+        requestAnimationFrame(playerTick);
+      }
+      function playerPause() {
+        player.playing = false;
+        playerReleaseAll();
+        updateScrubber();
+      }
+      function playerSeek(sec) {
+        if (!player.song) return;
+        playerReleaseAll();
+        player.pos = Math.max(0, Math.min(player.song.duration, sec));
+        const ev = player.song.events;
+        let i = 0;
+        const chase = new Set();
+        while (i < ev.length && ev[i].t < player.pos) {
+          const e = ev[i++];
+          if (e.kind === 'on') chase.add(e.n);
+          else if (e.kind === 'off') chase.delete(e.n);
+        }
+        player.idx = i;
+        // Pick up notes that are already sounding at this point, so the chord shows (and plays) right away
+        chase.forEach(n => { noteOn(n, 0.6); player.sounding.add(n); });
+        player.last = performance.now();
+        updateScrubber();
+      }
+      async function loadMidiFile(file) {
+        if (!file) return;
+        try {
+          const song = parseMidi(await file.arrayBuffer());
+          playerPause();
+          player.song = song;
+          player.name = file.name.replace(/\.(mid|midi)$/i, '');
+          player.pos = 0; player.idx = 0;
+          document.querySelectorAll('.mode-group .btn-mode').forEach(b => b.classList.toggle('active', b.id === 'btn-load-midi'));
+          toast(`Loaded "${player.name}" (${fmtTime(song.duration)})`);
+          playerPlay();
+        } catch (err) {
+          toast(err.message || 'Could not read that file');
+        }
+      }
+      $('btn-load-midi').addEventListener('click', () => $('midi-file').click());
+      $('midi-file').addEventListener('change', (e) => { loadMidiFile(e.target.files[0]); e.target.value = ''; });
+      playBtn.addEventListener('click', () => (player.playing ? playerPause() : playerPlay()));
+      $('tp-restart').addEventListener('click', () => playerSeek(0));
+      speedBtn.addEventListener('click', () => {
+        player.rate = RATES[(RATES.indexOf(player.rate) + 1) % RATES.length];
+        speedBtn.textContent = player.rate + 'x';
+      });
+      const seekFromEvent = (e) => {
+        if (!player.song) return;
+        const r = scrub.getBoundingClientRect();
+        playerSeek(((e.clientX - r.left) / r.width) * player.song.duration);
+      };
+      let scrubbing = false;
+      scrub.addEventListener('pointerdown', (e) => { scrubbing = true; try { scrub.setPointerCapture(e.pointerId); } catch (err) {} seekFromEvent(e); });
+      scrub.addEventListener('pointermove', (e) => { if (scrubbing) seekFromEvent(e); });
+      scrub.addEventListener('pointerup', () => { scrubbing = false; });
+      scrub.addEventListener('pointercancel', () => { scrubbing = false; });
+      // Live Input stops file playback
+      document.querySelector('.mode-group .btn-mode').addEventListener('click', () => { if (player.playing) playerPause(); });
+      // Space bar = play/pause when a file is loaded
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && player.song && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          player.playing ? playerPause() : playerPlay();
+        }
+      });
+      // Drag and drop a .mid anywhere
+      let dragDepth = 0;
+      document.addEventListener('dragenter', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { dragDepth++; body.classList.add('drop-hover'); } });
+      document.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) body.classList.remove('drop-hover'); });
+      document.addEventListener('dragover', (e) => e.preventDefault());
+      document.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0; body.classList.remove('drop-hover');
+        const f = e.dataTransfer && e.dataTransfer.files[0];
+        if (f) loadMidiFile(f);
+      });
+      updateScrubber();
+
+      /* =========================================
+         16. Export
+      ========================================= */
+      const exportMenu = $('export-menu');
+      $('btn-export').addEventListener('click', (e) => { e.stopPropagation(); exportMenu.classList.toggle('open'); });
+      document.addEventListener('click', (e) => { if (!exportMenu.contains(e.target)) exportMenu.classList.remove('open'); });
+
+      function safeName(s) {
+        return String(s).replace(/#/g, 'sharp').replace(/\//g, '_over_').replace(/[^A-Za-z0-9_-]+/g, '') || 'chord';
+      }
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+      }
+      function chordBoxSvgText() {
+        const clone = $('gx-chordbox').cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', '560');
+        clone.setAttribute('height', '800');
+        clone.querySelectorAll('[onclick]').forEach(el => { el.removeAttribute('onclick'); el.removeAttribute('style'); });
+        clone.querySelectorAll('rect[fill="transparent"]').forEach(el => el.remove());
+        return new XMLSerializer().serializeToString(clone);
+      }
+      function writeChordMidi(notes) {
+        const bytes = [];
+        const push = (...b) => bytes.push(...b);
+        const u32 = (v) => push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+        const vlq = (v) => {
+          const out = [v & 0x7f];
+          while ((v >>= 7)) out.unshift((v & 0x7f) | 0x80);
+          return out;
+        };
+        const track = [];
+        track.push(0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20); // 120 bpm
+        track.push(0x00, 0xFF, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08); // 4/4
+        notes.forEach(n => track.push(0x00, 0x90, n, 96));
+        notes.forEach((n, i) => track.push(...vlq(i === 0 ? 1920 : 0), 0x80, n, 0));
+        track.push(0x00, 0xFF, 0x2F, 0x00);
+        push(0x4D, 0x54, 0x68, 0x64); u32(6); push(0, 0, 0, 1, 0x01, 0xE0); // format 0, 1 track, 480 ppq
+        push(0x4D, 0x54, 0x72, 0x6B); u32(track.length); push(...track);
+        return new Uint8Array(bytes);
+      }
+      exportMenu.addEventListener('click', (e) => {
+        const kind = e.target.dataset && e.target.dataset.export;
+        if (!kind) return;
+        exportMenu.classList.remove('open');
+        if (!lastChord || !lastNotes.length) { toast('Play or set a chord first'); return; }
+        const base = 'ChordLens_' + safeName(lastChord.name);
+        if (kind === 'mid') {
+          downloadBlob(new Blob([writeChordMidi(lastNotes)], { type: 'audio/midi' }), base + '.mid');
+          toast('Saved ' + base + '.mid');
+          return;
+        }
+        const svgText = chordBoxSvgText();
+        if (kind === 'svg') {
+          downloadBlob(new Blob([svgText], { type: 'image/svg+xml' }), base + '.svg');
+          toast('Saved ' + base + '.svg');
+          return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 560; canvas.height = 800;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, 560, 800);
+          ctx.drawImage(img, 0, 0, 560, 800);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((blob) => { downloadBlob(blob, base + '.png'); toast('Saved ' + base + '.png'); }, 'image/png');
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); toast('Could not draw the PNG; try SVG'); };
+        img.src = url;
+      });
+
       // Test hook (harmless in normal use)
-      window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, intervalLabel, get frets() { return gxFrets; } };
+      window.ChordLens = { player, parseMidi, writeChordMidi, detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, intervalLabel, get frets() { return gxFrets; } };
 
       updateKeyBadges();
       updateTopTuningLabels();
