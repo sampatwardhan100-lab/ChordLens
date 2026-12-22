@@ -248,6 +248,7 @@
             <option value="0">No capo</option><option value="1">Capo 1</option><option value="2">Capo 2</option><option value="3">Capo 3</option><option value="4">Capo 4</option><option value="5">Capo 5</option><option value="7">Capo 7</option>
           </select>
           <select class="mini" id="presets" title="Preset shapes"><option value="">Shapes ▾</option></select>
+          <button class="mini" id="ghost" title="Show every place the chord's notes sit on the neck">All spots</button>
           <button class="mini" id="lbl-mode" title="Show note names or intervals">A↔3</button>
           <button class="mini accent" id="strum-d" title="Strum down">↓ Strum</button>
           <button class="mini hide-sm" id="strum-u" title="Strum up">↑</button>
@@ -735,6 +736,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   let frets = [-1, -1, -1, -1, -1, -1]; // index 0 = high e ... 5 = low E
   let labelMode = 'notes';
+  let showAll = LS.get('v4-ghost', '1') === '1';
   let boxStart = 0, boxManual = false;
   let neckN = 12;
   function gxOpen(s) { return TUNINGS[state.tuning][s] + state.capo; }
@@ -1198,6 +1200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ink = css('--text', '#f4f4f5'), acc = css('--accent', '#06b6d4'), mut = css('--muted', '#a1a1aa'), dim = css('--dim', '#71717a');
     const rootPc = c && !c.cluster ? c.rootPc : -1;
     const r = Math.max(8, Math.min(20, rowH * 0.36));
+    const chordPcs = new Set(lastNotes.map(n => n % 12));
     const el = [];
     el.push(`<rect x="${labW}" y="${padT}" width="${L}" height="${H - padT - padB}" rx="4" fill="${css('--wood', '#1c1917')}"/>`);
     const markers = [3, 5, 7, 9, 15];
@@ -1215,6 +1218,15 @@ document.addEventListener('DOMContentLoaded', () => {
       el.push(`<text x="${(labW - 6) / 2 + 2}" y="${y + 4}" font-family="system-ui" font-size="${Math.min(12, rowH * 0.42)}" font-weight="700" fill="${isOpen ? '#0b0b0c' : (st === -1 ? '#fda4af' : mut)}" text-anchor="middle" pointer-events="none">${st === -1 && neckNotes().length ? '✕' : (isOpen ? label(open, c) : nn(open % 12))}</text>`);
       for (let f = 1; f <= neckN; f++) {
         el.push(`<rect x="${xf(f - 1)}" y="${y - rowH / 2}" width="${xf(f) - xf(f - 1)}" height="${rowH}" fill="transparent" data-s="${s}" data-f="${f}"/>`);
+      }
+      if (showAll && chordPcs.size) {
+        for (let f = 1; f <= neckN; f++) {
+          if (f === st || !chordPcs.has((open + f) % 12)) continue;
+          const gx = (xf(f - 1) + xf(f)) / 2, gm = open + f, gR = gm % 12 === rootPc;
+          const gr = Math.max(7, r * 0.78);
+          el.push(`<circle cx="${gx}" cy="${y}" r="${gr}" fill="${gR ? acc : ink}" fill-opacity="${gR ? 0.28 : 0.16}" stroke="${gR ? acc : ink}" stroke-opacity="0.55" stroke-width="1.2" pointer-events="none"/>`);
+          el.push(`<text x="${gx}" y="${y + gr * 0.36}" font-family="system-ui" font-size="${gr * 0.95}" font-weight="700" fill="${gR ? acc : ink}" fill-opacity="0.85" text-anchor="middle" pointer-events="none">${label(gm, c)}</text>`);
+        }
       }
       if (st > 0 && st <= neckN) {
         const x = (xf(st - 1) + xf(st)) / 2, m = open + st, isRt = m % 12 === rootPc;
@@ -1256,6 +1268,9 @@ document.addEventListener('DOMContentLoaded', () => {
   $('tuning').addEventListener('change', (e) => { state.tuning = e.target.value; LS.set('v4-tuning', state.tuning); retune(); });
   $('capo').addEventListener('change', (e) => { state.capo = +e.target.value; LS.set('v4-capo', String(state.capo)); retune(); });
   $('lbl-mode').addEventListener('click', () => { labelMode = labelMode === 'notes' ? 'intervals' : 'notes'; $('lbl-mode').classList.toggle('accent', labelMode === 'intervals'); renderAll(); });
+  const ghostBtn = $('ghost');
+  ghostBtn.classList.toggle('accent', showAll);
+  ghostBtn.addEventListener('click', () => { showAll = !showAll; ghostBtn.classList.toggle('accent', showAll); LS.set('v4-ghost', showAll ? '1' : '0'); renderNeck(lastChord); });
   $('strum-d').addEventListener('click', () => strum('down'));
   $('strum-u').addEventListener('click', () => strum('up'));
   $('arp').addEventListener('click', arp);
