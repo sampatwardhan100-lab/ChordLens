@@ -2,9 +2,9 @@
 
 **See any chord from every angle.** Play a MIDI keyboard, tap the on-screen piano, click the guitar neck or load a MIDI file, and ChordLens names the chord. It shows that chord on a fretboard, a grand staff, a guitar chord box and a falling-notes roll, all at once.
 
-**Live app:** https://sampatwardhan100-lab.github.io/ChordLens/
+**Live app (v4):** https://sampatwardhan100-lab.github.io/ChordLens/
 
-**New version 4 (testing):** https://sampatwardhan100-lab.github.io/ChordLens/next/ is a full-screen redesign for iPad landscape and laptops: move panels by their ⠿ handle, resize them by dragging the gaps, and save your own layouts under Views. The main link stays on version 3.2 until v4 is approved.
+Move panels by their ⠿ handle, resize them by dragging the gaps, and save your own layouts under **Views**. The previous version 3.2 is kept at https://sampatwardhan100-lab.github.io/ChordLens/v3.2/
 
 ![ChordLens screenshot](screenshot.png)
 

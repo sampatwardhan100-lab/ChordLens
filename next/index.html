@@ -1765,11 +1765,10 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (a === 'png' || a === 'svg' || a === 'mid') exportChord(a);
     else if (a === 'capture') toggleCapture();
     else if (a === 'settings') $('settings').classList.add('open');
-    else if (a === 'old') location.href = '../';
+    else if (a === 'old') location.href = /\/next\//.test(location.pathname) ? '../v3.2/' : 'v3.2/';
   });
   $('settings-close').addEventListener('click', () => $('settings').classList.remove('open'));
   $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').classList.remove('open'); });
-  if (!/\/next\//.test(location.pathname)) document.querySelector('[data-act="old"]').style.display = 'none';
 
   window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get layout() { return layout; }, applyMove, renderLayout };
 
