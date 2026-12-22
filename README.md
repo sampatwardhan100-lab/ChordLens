@@ -11,13 +11,13 @@
 - **Chord detection** covers triads, 6ths, 7ths, 9ths, 11ths, 13ths, sus, altered and slash chords, with alternative readings.
 - **Key-aware spelling.** Flat keys spell with flats and sharp keys with sharps, on screen and on the staff.
 - **Roman numerals** in any major or minor key (ii7, V7, vii°, bIII and so on).
-- **Guitar neck and chord box** with six tunings, capo, a notes/intervals view, strum, arpeggio and presets.
+- **Guitar neck and chord box** (themed, root highlighted, barres and fingering shown) with six tunings, capo, a notes/intervals view, strum, arpeggio and presets.
 - **Voicing finder.** It suggests playable shapes for whatever chord is sounding, in your tuning and capo, with tab.
 - **MIDI in:** hardware MIDI keyboards (Chrome, Edge), with velocity and sustain pedal.
 - **Load MIDI files:** open or drag in a `.mid` file and watch every view follow along. You get play/pause, restart, 1x/0.75x/0.5x speed and a seek bar. Seeking shows the chord at that moment.
 - **Export** the chord diagram as PNG or SVG, or the current chord as a MIDI file.
 - **Capture** records the page with sound to a video file (desktop browsers).
-- **Built-in synth** with 6 patches, volume and reverb, plus a guitar voice for the neck.
+- **Real instrument sounds:** a recorded grand piano and acoustic guitar (the guitar neck always uses the guitar), plus synth patches. Volume and reverb apply to everything. The samples load from the `samples/` folder. If the file is opened straight from disk, the app falls back to synth sounds.
 - **Themes:** six presets or your own colours. Settings are remembered on each device.
 
 ## Using it
@@ -31,5 +31,12 @@ Hardware MIDI needs a browser with Web MIDI (Chrome or Edge on desktop or Androi
 Audio Extract, recording takes, the auto-voicing engine (sidebar), keyboard split and other tunings.
 
 ---
+
+## Credits
+
+- Piano samples: VSO2 (Versilian Studios Orchestra), CC0.
+- Acoustic guitar samples: University of Iowa Electronic Music Studios.
+- Both via [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) (MIT). Re-encoded to short mono MP3s for this app.
+- Audio engine: [Tone.js](https://tonejs.github.io/).
 
 Formerly FretHarmonix. Made by Sameer Patwardhan.

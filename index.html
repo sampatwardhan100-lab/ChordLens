@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChordLens | Studio v3.1</title>
+  <title>ChordLens | Studio v3.2</title>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
@@ -197,12 +197,13 @@
     .gx-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     .gx-row label { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 0.3rem; align-items: center; }
     .gx-seg { display: flex; background: var(--bg-input); border-radius: 4px; padding: 2px; }
-    .gx-grid { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 1rem; }
+    .gx-grid { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 1.25rem; align-items: start; }
     @media (max-width: 900px) { .gx-grid { grid-template-columns: 1fr; } }
-    .gx-box { background: #ffffff; color: #000000; border-radius: 8px; padding: 0.75rem; }
-    .gx-box-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; margin-bottom: 0.4rem; }
-    .gx-box button { background: #f1f5f9; border: none; border-radius: 4px; padding: 3px 7px; cursor: pointer; font-weight: 700; color: #000000; font-size: 0.7rem; }
-    .gx-box-slider { display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: #475569; margin-bottom: 0.4rem; }
+    .gx-box { background: var(--bg-app); color: var(--text-main); border: 1px solid var(--border-dark); border-radius: 8px; padding: 0.75rem; width: 100%; max-width: 300px; justify-self: center; }
+    .gx-box-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; }
+    .gx-box button { background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 4px; padding: 3px 8px; cursor: pointer; font-weight: 600; color: var(--text-main); font-size: 0.7rem; }
+    .gx-box button:hover { border-color: var(--accent); color: var(--accent); }
+    .gx-box-slider { display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.25rem; }
     .gx-box-slider input { flex: 1; }
     #gx-chordbox { width: 100%; height: auto; display: block; }
     .gx-analysis { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -329,13 +330,16 @@
       <div class="toolbar-item soon" title="Coming soon">Crossover Split <select class="minimal-select"><option>Off</option></select> <select class="minimal-select"><option>≤ C3</option></select></div>
       <div class="toolbar-item" style="margin-left: auto;">Patch 
         <select id="patch-selector" class="minimal-select">
-          <option value="generic">Generic Tone</option>
-          <option value="piano">Digital Piano</option>
-          <option value="ep" selected>Electric Piano</option>
-          <option value="acoustic">Acoustic Pluck</option>
+          <option value="grand" selected>Grand Piano</option>
+          <option value="guitar">Acoustic Guitar</option>
+          <option value="ep">Electric Piano</option>
+          <option value="piano">Digital Piano (synth)</option>
+          <option value="acoustic">Pluck (synth)</option>
+          <option value="generic">Soft Tone (synth)</option>
           <option value="organ">Classic Organ</option>
           <option value="strings">Synth Strings</option>
         </select>
+        <span id="sound-status" style="font-size: 0.7rem; color: var(--text-muted);"></span>
       </div>
       <div class="toolbar-item">Vol <input type="range" id="master-vol" min="-40" max="10" value="-10" style="width: 60px;"></div>
       <div class="toolbar-item">Verb <input type="range" id="master-verb" min="0" max="100" value="30" style="width: 60px;"></div>
@@ -511,7 +515,7 @@
               <input type="range" id="gx-slider" min="0" max="21" value="0">
               <span id="gx-slider-label">0&ndash;5</span>
             </div>
-            <svg id="gx-chordbox" viewBox="0 0 280 400"></svg>
+            <svg id="gx-chordbox" viewBox="0 0 240 290"></svg>
           </div>
 
           <div class="gx-analysis">
@@ -591,8 +595,9 @@
         <h3>About</h3>
         <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
           <p><strong style="color: var(--text-main);">ChordLens Studio</strong></p>
-          <p>Version 3.1 (formerly FretHarmonix)</p>
+          <p>Version 3.2 (formerly FretHarmonix)</p>
           <p style="margin-top: 0.5rem;">Chord detection from MIDI, piano or guitar neck, key-aware spelling and Roman numerals, a voicing finder for any chord, and a built-in synth.</p>
+          <p style="margin-top: 0.5rem;">Piano samples: VSO2 (CC0). Acoustic guitar samples: University of Iowa Electronic Music Studios, via tonejs-instruments (MIT).</p>
         </div>
       </div>
     </div>
@@ -660,6 +665,7 @@
         if (t === 'custom') return;
         clearCustom(); applyPreset(t);
         LS.set('theme', t); LS.set('theme-base', t);
+        gxRerender();
       });
       bgPick.addEventListener('input', (e) => {
         body.style.setProperty('--bg-app', e.target.value);
@@ -669,12 +675,14 @@
       acPick.addEventListener('input', (e) => {
         setAccent(e.target.value);
         LS.set('custom-accent', e.target.value);
+        gxRerender();
         themeSel.value = 'custom'; LS.set('theme', 'custom');
       });
       $('reset-theme').addEventListener('click', () => {
         clearCustom(); applyPreset('default');
         themeSel.value = 'default'; LS.set('theme', 'default'); LS.set('theme-base', 'default');
         bgPick.value = '#09090b'; acPick.value = '#06b6d4';
+        gxRerender();
       });
 
       const settingsModal = $('settings-modal');
@@ -751,18 +759,67 @@
       guitarSynth.maxPolyphony = 24;
       guitarSynth.volume.value = -4;
 
+      // Real recorded instruments, loaded from the samples/ folder next to index.html.
+      // Until they load (or if they can't, e.g. when the file is opened from disk) the synths stand in.
+      const PIANO_SAMPLES = [];
+      for (let o = 1; o <= 7; o++) ['C', 'Ds', 'Fs', 'A'].forEach(n => PIANO_SAMPLES.push(n + o));
+      PIANO_SAMPLES.push('C8');
+      const GUITAR_SAMPLES = ['D2', 'F2', 'Gs2', 'B2', 'D3', 'F3', 'Gs3', 'B3', 'D4', 'F4', 'Gs4', 'B4', 'D5'];
+      const sampleMap = (names) => Object.fromEntries(names.map(n => [n.replace('s', '#'), n + '.mp3']));
+      const sound = { pianoReady: false, guitarReady: false, failed: false };
+      const soundStatus = $('sound-status');
+      function setSoundStatus() {
+        if (!soundStatus) return;
+        if (sound.failed) {
+          soundStatus.textContent = 'Synth sounds';
+          soundStatus.title = 'The recorded piano and guitar load when the app is opened from its web address';
+        } else if (sound.pianoReady && sound.guitarReady) {
+          soundStatus.textContent = '';
+        } else {
+          soundStatus.textContent = 'Loading sounds…';
+        }
+      }
+      function makeSampler(names, folder, release, key) {
+        try {
+          return new Tone.Sampler({
+            urls: sampleMap(names),
+            baseUrl: 'samples/' + folder + '/',
+            release,
+            onload: () => { sound[key] = true; setSoundStatus(); },
+            onerror: () => { sound.failed = true; setSoundStatus(); }
+          }).connect(volNode);
+        } catch (e) { sound.failed = true; return null; }
+      }
+      const grandPiano = makeSampler(PIANO_SAMPLES, 'piano', 1.2, 'pianoReady');
+      const acousticGuitar = makeSampler(GUITAR_SAMPLES, 'guitar', 1.5, 'guitarReady');
+      setSoundStatus();
+      window.addEventListener('unhandledrejection', (e) => {
+        if (String(e.reason && (e.reason.message || e.reason)).match(/samples\/|decode|buffer|fetch/i)) { sound.failed = true; setSoundStatus(); e.preventDefault(); }
+      });
+
       const patchSel = $('patch-selector');
-      patchSel.value = synths[LS.get('patch', 'ep')] ? LS.get('patch', 'ep') : 'ep';
-      let activeSynth = synths[patchSel.value];
+      const savedPatch = LS.get('patch', 'grand');
+      patchSel.value = [...patchSel.options].some(o => o.value === savedPatch) ? savedPatch : 'grand';
+      function keysInstrument() {
+        const p = patchSel.value;
+        if (p === 'grand') return sound.pianoReady ? grandPiano : synths.piano;
+        if (p === 'guitar') return sound.guitarReady ? acousticGuitar : guitarSynth;
+        return synths[p] || synths.ep;
+      }
+      function neckInstrument() { return sound.guitarReady ? acousticGuitar : guitarSynth; }
+      const allInstruments = () => [...Object.values(synths), grandPiano, acousticGuitar, guitarSynth].filter(Boolean);
       patchSel.addEventListener('change', (e) => {
-        activeSynth.releaseAll();
-        activeSynth = synths[e.target.value];
+        allInstruments().forEach(i => { try { i.releaseAll(); } catch (err) {} });
         LS.set('patch', e.target.value);
       });
 
       let audioStarted = false;
       async function initAudio() {
-        if (!audioStarted) { await Tone.start(); audioStarted = true; }
+        if (audioStarted) return;
+        audioStarted = true;
+        // iPhone/iPad: play even when the ring/silent switch is on silent (Safari 16.4+)
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        try { await Tone.start(); } catch (e) { audioStarted = false; }
       }
 
       const volSlider = $('master-vol');
@@ -1218,6 +1275,12 @@
       let sustainPedal = false;
 
       function midiToNote(n) { return Tone.Frequency(n, 'midi').toNote(); }
+      const noteInst = new Map(); // which instrument each sounding key note was started on
+      function releaseNote(n) {
+        const inst = noteInst.get(n) || keysInstrument();
+        noteInst.delete(n);
+        try { inst.triggerRelease(midiToNote(n)); } catch (e) {}
+      }
 
       function clearShape() {
         shape.forEach(n => { if (!held.has(n) && !sustained.has(n)) setKey(n, false); });
@@ -1229,7 +1292,8 @@
         if (shape.size) clearShape(); // playing the keys takes over from a guitar shape
         held.add(n); sustained.delete(n);
         setKey(n, true); spawnBlock(n);
-        try { activeSynth.triggerAttack(midiToNote(n), undefined, vel === undefined ? 0.8 : vel); } catch (e) {}
+        const inst = keysInstrument();
+        try { inst.triggerAttack(midiToNote(n), undefined, vel === undefined ? 0.8 : vel); noteInst.set(n, inst); } catch (e) {}
         refresh('play');
       }
       function noteOff(n) {
@@ -1239,7 +1303,7 @@
         if (sustainPedal) sustained.add(n);
         else {
           setKey(n, false);
-          try { activeSynth.triggerRelease(midiToNote(n)); } catch (e) {}
+          releaseNote(n);
           endBlock(n);
         }
         refresh('play');
@@ -1250,7 +1314,7 @@
         sustained.forEach(n => {
           if (!held.has(n)) {
             setKey(n, false); endBlock(n);
-            try { activeSynth.triggerRelease(midiToNote(n)); } catch (e) {}
+            releaseNote(n);
           }
         });
         sustained.clear();
@@ -1370,15 +1434,17 @@
         if (!items.length) return;
         const order = dir === 'down' ? items.slice().reverse() : items;
         const t0 = Tone.now() + 0.02;
-        order.forEach((it, i) => { try { guitarSynth.triggerAttackRelease(midiToNote(it.m), 2.4, t0 + i * 0.035, 0.85); } catch (e) {} });
+        const inst = neckInstrument();
+        order.forEach((it, i) => { try { inst.triggerAttackRelease(midiToNote(it.m), 2.6, t0 + i * 0.035, 0.85); } catch (e) {} });
       }
       function gxArp() {
         initAudio();
         const t0 = Tone.now() + 0.02;
         let i = 0;
+        const inst = neckInstrument();
         for (let s = 5; s >= 0; s--) {
           if (gxFrets[s] < 0) continue;
-          try { guitarSynth.triggerAttackRelease(midiToNote(gxOpen(s) + gxFrets[s]), 2.4, t0 + i * 0.16, 0.8); } catch (e) {}
+          try { inst.triggerAttackRelease(midiToNote(gxOpen(s) + gxFrets[s]), 2.6, t0 + i * 0.16, 0.8); } catch (e) {}
           i++;
         }
       }
@@ -1388,18 +1454,36 @@
         return nn(m % 12);
       }
 
+      /* Fingering for a shape given low-E-first frets. Fingers go up the neck fret by fret;
+         strings at one fret that a single finger can lie across (nothing lower or open between them)
+         share a finger as a barre when that's the lowest fret or 3+ strings. */
       function gxFingering(frets) {
         const fingers = [null, null, null, null, null, null];
-        const active = [];
-        frets.forEach((f, idx) => { if (f > 0) active.push({ idx, fret: f }); });
-        active.sort((a, b) => a.fret - b.fret);
-        let finger = 1, last = null;
-        active.forEach(item => {
-          if (last !== null && item.fret > last) finger = Math.min(4, finger + 1);
-          fingers[item.idx] = finger;
-          last = item.fret;
+        const barres = [];
+        const used = [...new Set(frets.filter(f => f > 0))].sort((a, b) => a - b);
+        let finger = 1;
+        used.forEach((F, gi) => {
+          const runs = [];
+          let run = [];
+          for (let s = 0; s < 6; s++) {
+            const f = frets[s];
+            if (f === F) run.push(s);
+            else if (f > F && run.length) continue;
+            else { if (run.length) runs.push(run); run = []; }
+          }
+          if (run.length) runs.push(run);
+          runs.forEach(r => {
+            const shared = r.length >= 3 || (gi === 0 && r.length >= 2);
+            if (shared) {
+              r.forEach(s => { fingers[s] = Math.min(4, finger); });
+              barres.push({ fret: F, from: r[0], to: r[r.length - 1] });
+              finger++;
+            } else {
+              r.forEach(s => { fingers[s] = Math.min(4, finger); finger++; });
+            }
+          });
         });
-        return fingers;
+        return { fingers, barres };
       }
 
       /* Voicing finder: searches every 4-fret window on the neck for playable shapes
@@ -1491,68 +1575,92 @@
         return res;
       }
 
-      // Vertical 5-fret chord box
-      function gxRenderBox(c) {
-        const svg = $('gx-chordbox');
+      // Vertical 5-fret chord box. Screen version follows the theme; print version is black on white.
+      function boxPalette(print) {
+        if (print) return { bg: '#ffffff', ink: '#111111', grid: '#111111', muted: '#444444', root: '#111111', dotText: '#ffffff', rootText: '#ffffff' };
+        const cs = getComputedStyle(document.body);
+        const v = (n, d) => (cs.getPropertyValue(n).trim() || d);
+        return { bg: 'none', ink: v('--text-main', '#f4f4f5'), grid: v('--text-muted', '#a1a1aa'), muted: v('--text-muted', '#a1a1aa'), root: v('--accent', '#06b6d4'), dotText: v('--bg-panel', '#18181b'), rootText: '#0b0b0c' };
+      }
+      function chordBoxSvg(c, print) {
+        const P = boxPalette(print);
         const frets = [gxFrets[5], gxFrets[4], gxFrets[3], gxFrets[2], gxFrets[1], gxFrets[0]]; // low E first
+        const W = 240, x0 = 58, ss = 28, y0 = 52, fs = 40, nf = 5;
+        const width = ss * 5, height = fs * nf;
+        const H = print ? 340 : 290;
+        const font = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"';
+        const el = [];
+        if (P.bg !== 'none') el.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${P.bg}" />`);
+        // nut or position line
+        if (gxStart === 0) el.push(`<rect x="${x0 - 1.5}" y="${y0 - 6}" width="${width + 3}" height="6" rx="1.5" fill="${P.ink}" />`);
+        else el.push(`<line x1="${x0}" y1="${y0}" x2="${x0 + width}" y2="${y0}" stroke="${P.grid}" stroke-width="1.6" />`);
+        for (let f = 1; f <= nf; f++) {
+          const y = y0 + f * fs;
+          el.push(`<line x1="${x0}" y1="${y}" x2="${x0 + width}" y2="${y}" stroke="${P.grid}" stroke-opacity="${print ? 1 : 0.55}" stroke-width="1.4" />`);
+          el.push(`<text x="${x0 - 20}" y="${y0 + (f - 0.5) * fs + 4.5}" ${font} font-size="13" font-weight="600" fill="${P.muted}" text-anchor="middle">${gxStart + f}</text>`);
+        }
+        const gauges = [2.4, 2.0, 1.7, 1.4, 1.15, 1.0];
+        for (let s = 0; s < 6; s++) {
+          const x = x0 + s * ss;
+          el.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + height}" stroke="${P.grid}" stroke-opacity="${print ? 1 : 0.8}" stroke-width="${gauges[s]}" />`);
+        }
+        const { fingers, barres } = gxFingering(frets);
+        const rootPc = c && !c.cluster ? c.rootPc : -1;
+        // barres
+        barres.forEach(b => {
+          const rel = b.fret - gxStart;
+          if (rel < 1 || rel > nf || b.from === b.to) return;
+          const y = y0 + (rel - 0.5) * fs;
+          el.push(`<rect x="${x0 + b.from * ss - 11}" y="${y - 11}" width="${(b.to - b.from) * ss + 22}" height="22" rx="11" fill="${P.ink}" fill-opacity="${print ? 1 : 0.9}" />`);
+        });
+        for (let s = 0; s < 6; s++) {
+          const x = x0 + s * ss;
+          const fv = frets[s];
+          const si = 5 - s;
+          const openMidi = gxOpen(si);
+          const tap = print ? '' : ` style="cursor:pointer" onclick="gxNutClick(${si})"`;
+          if (!print) el.push(`<rect x="${x - 14}" y="${y0 - 40}" width="28" height="34" fill="transparent"${tap} />`);
+          if (fv === -1) {
+            el.push(`<text x="${x}" y="${y0 - 15}" ${font} font-size="15" font-weight="700" fill="${P.muted}" text-anchor="middle"${tap}>✕</text>`);
+          } else if (fv === 0) {
+            const isRoot = openMidi % 12 === rootPc;
+            el.push(`<circle cx="${x}" cy="${y0 - 20}" r="9" fill="none" stroke="${isRoot && !print ? P.root : P.ink}" stroke-width="1.8"${tap} />`);
+            el.push(`<text x="${x}" y="${y0 - 16.5}" ${font} font-size="9" font-weight="700" fill="${isRoot && !print ? P.root : P.ink}" text-anchor="middle"${tap}>${gxLabel(openMidi, c)}</text>`);
+          } else {
+            const rel = fv - gxStart;
+            if (rel >= 1 && rel <= nf) {
+              const y = y0 + (rel - 0.5) * fs;
+              const isRoot = (openMidi + fv) % 12 === rootPc;
+              const fill = isRoot ? P.root : P.ink, tc = isRoot ? P.rootText : P.dotText;
+              const dtap = print ? '' : ` style="cursor:pointer" onclick="gxCellClick(${si}, ${fv})"`;
+              el.push(`<circle cx="${x}" cy="${y}" r="11.5" fill="${fill}"${dtap} />`);
+              el.push(`<text x="${x}" y="${y + 3.8}" ${font} font-size="10.5" font-weight="800" fill="${tc}" text-anchor="middle"${dtap}>${gxLabel(openMidi + fv, c)}</text>`);
+            }
+          }
+          if (!print) {
+            for (let f = 1; f <= nf; f++) {
+              el.push(`<rect x="${x - 13}" y="${y0 + (f - 1) * fs + 2}" width="26" height="${fs - 4}" fill="transparent" style="cursor:pointer" onclick="gxCellClick(${si}, ${gxStart + f})" />`);
+            }
+          }
+          if (fingers[s]) el.push(`<text x="${x}" y="${y0 + height + 24}" ${font} font-size="13" font-weight="600" fill="${P.muted}" text-anchor="middle">${fingers[s]}</text>`);
+        }
+        if (print) {
+          const title = c ? c.name : '';
+          el.push(`<text x="${W / 2}" y="${y0 + height + 70}" ${font} font-size="${title.length > 10 ? 20 : 28}" font-weight="800" fill="${P.ink}" text-anchor="middle">${title}</text>`);
+        }
+        return { markup: el.join(''), W, H };
+      }
+      function gxRenderBox(c) {
+        const frets = [gxFrets[5], gxFrets[4], gxFrets[3], gxFrets[2], gxFrets[1], gxFrets[0]];
         const fretted = frets.filter(f => f > 0);
         if (fretted.length) {
           const mn = Math.min(...fretted), mx = Math.max(...fretted);
           if (mn < gxStart + 1 || mx > gxStart + 5) { gxStart = mx <= 5 ? 0 : Math.max(0, mn - 1); gxUpdateSlider(); }
         }
-        const startX = 64, startY = 66, stringSpacing = 28, fretSpacing = 38, numFrets = 5;
-        const width = stringSpacing * 5, height = fretSpacing * numFrets;
-        const el = [];
-        el.push(`<rect x="0" y="0" width="280" height="400" fill="#ffffff" rx="12" />`);
-        if (gxStart === 0) {
-          el.push(`<rect x="${startX - 2}" y="${startY - 6}" width="${width + 4}" height="6" fill="#000" rx="1.5" />`);
-          el.push(`<line x1="${startX}" y1="${startY + 3}" x2="${startX + width}" y2="${startY + 3}" stroke="#000" stroke-width="1.8" />`);
-        } else {
-          el.push(`<line x1="${startX}" y1="${startY}" x2="${startX + width}" y2="${startY}" stroke="#000" stroke-width="2.5" />`);
-          el.push(`<text x="${startX - 36}" y="${startY + 20}" font-family="sans-serif" font-size="15" font-weight="900" fill="#000">${gxStart + 1}fr</text>`);
-        }
-        for (let f = 1; f <= numFrets; f++) {
-          const yc = startY + (f - 0.5) * fretSpacing;
-          el.push(`<text x="${startX - 22}" y="${yc + 6}" font-family="sans-serif" font-size="20" font-weight="700" fill="#000" text-anchor="middle">${gxStart + f}</text>`);
-          const y = startY + f * fretSpacing;
-          el.push(`<line x1="${startX}" y1="${y}" x2="${startX + width}" y2="${y}" stroke="#000" stroke-width="2" />`);
-        }
-        const gauges = [3.4, 2.8, 2.4, 1.9, 1.5, 1.2];
-        for (let s = 0; s < 6; s++) {
-          const x = startX + s * stringSpacing;
-          el.push(`<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + height + 8}" stroke="#000" stroke-width="${gauges[s]}" stroke-linecap="round" />`);
-        }
-        const fingers = gxFingering(frets);
-        for (let s = 0; s < 6; s++) {
-          const x = startX + s * stringSpacing;
-          const fv = frets[s];
-          const si = 5 - s;
-          const openMidi = gxOpen(si);
-          el.push(`<rect x="${x - 14}" y="${startY - 44}" width="28" height="38" fill="transparent" style="cursor:pointer" onclick="gxNutClick(${si})" />`);
-          if (fv === -1) {
-            el.push(`<text x="${x}" y="${startY - 16}" font-family="sans-serif" font-size="24" font-weight="900" fill="#000" text-anchor="middle" style="cursor:pointer" onclick="gxNutClick(${si})">✕</text>`);
-          } else if (fv === 0) {
-            el.push(`<circle cx="${x}" cy="${startY - 20}" r="12" fill="#000" style="cursor:pointer" onclick="gxNutClick(${si})" />`);
-            el.push(`<text x="${x}" y="${startY - 15.5}" font-family="sans-serif" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" style="cursor:pointer" onclick="gxNutClick(${si})">${gxLabel(openMidi, c)}</text>`);
-          } else {
-            const rel = fv - gxStart;
-            if (rel >= 1 && rel <= numFrets) {
-              const ny = startY + (rel - 0.5) * fretSpacing;
-              el.push(`<circle cx="${x}" cy="${ny}" r="14" fill="#000" style="cursor:pointer" onclick="gxCellClick(${si}, ${fv})" />`);
-              el.push(`<text x="${x}" y="${ny + 5}" font-family="sans-serif" font-size="12" font-weight="800" fill="#fff" text-anchor="middle" style="cursor:pointer" onclick="gxCellClick(${si}, ${fv})">${gxLabel(openMidi + fv, c)}</text>`);
-            }
-          }
-          for (let f = 1; f <= numFrets; f++) {
-            const abs = gxStart + f;
-            const cy = startY + (f - 1) * fretSpacing;
-            el.push(`<rect x="${x - 13}" y="${cy + 2}" width="26" height="${fretSpacing - 4}" fill="transparent" style="cursor:pointer" onclick="gxCellClick(${si}, ${abs})" />`);
-          }
-          if (fingers[s]) el.push(`<text x="${x}" y="${startY + height + 32}" font-family="sans-serif" font-size="19" font-weight="700" fill="#000" text-anchor="middle">${fingers[s]}</text>`);
-        }
-        const title = c ? c.name : '--';
-        const fs = title.length > 10 ? 20 : 30;
-        el.push(`<text x="${startX + width / 2}" y="${startY + height + 68}" font-family="sans-serif" font-size="${fs}" font-weight="900" fill="#000" text-anchor="middle">${title}</text>`);
-        svg.innerHTML = el.join('');
+        const svg = $('gx-chordbox');
+        const out = chordBoxSvg(c, false);
+        svg.setAttribute('viewBox', `0 0 ${out.W} ${out.H}`);
+        svg.innerHTML = out.markup;
       }
 
       window.gxNutClick = function (s) {
@@ -2011,13 +2119,8 @@
         setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
       }
       function chordBoxSvgText() {
-        const clone = $('gx-chordbox').cloneNode(true);
-        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        clone.setAttribute('width', '560');
-        clone.setAttribute('height', '800');
-        clone.querySelectorAll('[onclick]').forEach(el => { el.removeAttribute('onclick'); el.removeAttribute('style'); });
-        clone.querySelectorAll('rect[fill="transparent"]').forEach(el => el.remove());
-        return new XMLSerializer().serializeToString(clone);
+        const out = chordBoxSvg(lastChord, true);
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${out.W} ${out.H}" width="${out.W * 2}" height="${out.H * 2}">${out.markup}</svg>`;
       }
       function writeChordMidi(notes) {
         const bytes = [];
@@ -2059,11 +2162,11 @@
         const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = 560; canvas.height = 800;
+          canvas.width = 480; canvas.height = 680;
           const ctx = canvas.getContext('2d');
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, 560, 800);
-          ctx.drawImage(img, 0, 0, 560, 800);
+          ctx.fillRect(0, 0, 480, 680);
+          ctx.drawImage(img, 0, 0, 480, 680);
           URL.revokeObjectURL(url);
           canvas.toBlob((blob) => { downloadBlob(blob, base + '.png'); toast('Saved ' + base + '.png'); }, 'image/png');
         };
@@ -2072,7 +2175,7 @@
       });
 
       // Test hook (harmless in normal use)
-      window.ChordLens = { player, parseMidi, writeChordMidi, detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, intervalLabel, get frets() { return gxFrets; } };
+      window.ChordLens = { sound, keysInstrument, neckInstrument, grandPiano, acousticGuitar, player, parseMidi, writeChordMidi, detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, intervalLabel, get frets() { return gxFrets; } };
 
       updateKeyBadges();
       updateTopTuningLabels();
