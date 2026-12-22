@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChordLens | Studio v3.2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ChordLens | Studio v3.3</title>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
@@ -281,6 +281,63 @@
       .chord-hero { font-size: 3.2rem; }
       .roll-inner { min-width: 1100px; }
     }
+
+    /* --- v3.3 layout: cards + keys dock --- */
+    html, body { touch-action: manipulation; }
+    .main-stage { padding: 1.25rem; }
+    .cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+    .card { grid-column: span var(--span, 6); background: var(--bg-panel); border: 1px solid var(--border-dark); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; transition: box-shadow 0.15s; }
+    .card[hidden] { display: none; }
+    .card.dragging { outline: 2px dashed var(--accent); outline-offset: 2px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+    .card-head { display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.6rem 0.45rem 0.35rem; border-bottom: 1px solid var(--border-dark); min-height: 40px; }
+    .card-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); white-space: nowrap; }
+    .card-tools { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+    .card-tools .panel-badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drag { cursor: grab; touch-action: none; color: var(--text-muted); padding: 4px 8px; font-size: 1.05rem; line-height: 1; border-radius: 4px; }
+    .drag:hover { color: var(--accent); background: var(--bg-input); }
+    .card-size, .card-hide { background: transparent; border: 1px solid var(--border-light); color: var(--text-muted); border-radius: 4px; font-size: 0.72rem; padding: 2px 7px; cursor: pointer; min-width: 30px; height: 24px; }
+    .card-size:hover, .card-hide:hover { color: var(--accent); border-color: var(--accent); }
+    .card-body { padding: 1rem 1.15rem 1.15rem; min-width: 0; }
+    .card[data-card="chord"] .chord-hero { font-size: 4.2rem; }
+    .card[data-card="box"] .gx-box { border: none; background: transparent; padding: 0; margin: 0 auto; }
+    .view-chips { display: flex; gap: 0.3rem; }
+    .view-chip { background: transparent; border: 1px solid var(--border-light); color: var(--text-muted); border-radius: 999px; padding: 2px 10px; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
+    .view-chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-mute); }
+    .keys-dock { flex-shrink: 0; background: var(--bg-panel); border-top: 1px solid var(--border-dark); display: flex; flex-direction: column; touch-action: none; -webkit-user-select: none; user-select: none; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+    .keys-dock .falling-notes-area { flex: none; height: 120px; }
+    .dock-handle { height: 14px; cursor: ns-resize; display: flex; align-items: center; justify-content: center; touch-action: none; }
+    .dock-handle span { width: 44px; height: 4px; border-radius: 2px; background: var(--border-light); }
+    .dock-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.75rem; border-top: 1px solid var(--border-dark); font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
+    .dock-handle-inline { margin-left: auto; cursor: ns-resize; touch-action: none; padding: 4px 10px; border: 1px solid var(--border-light); border-radius: 4px; font-family: var(--font-ui); }
+    .keys-dock.dock-min .dock-bar { border-top: none; }
+    .piano { height: 150px; position: relative; }
+    .key-white { position: relative; }
+    .key-black { width: var(--bw, 1.5%); margin-left: calc(var(--bw, 1.5%) / -2); margin-right: calc(var(--bw, 1.5%) / -2); position: relative; }
+    .key-white.active { background: var(--accent); border-color: var(--accent-hover); }
+    .key-label { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; color: #71717a; pointer-events: none; }
+    .key-white.active .key-label { color: #0b0b0c; }
+    html, body { max-width: 100vw; overflow-x: hidden; }
+    @media (max-width: 1240px) {
+      .top-bar { height: auto; flex-wrap: wrap; row-gap: 0.35rem; padding: 0.45rem 0.75rem; }
+      .brand-area, .right-tools { min-width: auto; }
+      .transport-center { order: 4; width: 100%; justify-content: flex-start; }
+      .transport-center .scrubber { flex: 1; width: auto; }
+    }
+    @media (pointer: coarse) {
+      .keys-dock .falling-notes-area { height: 90px; }
+      .piano { height: 140px; }
+      .drag { padding: 6px 10px; font-size: 1.2rem; }
+      .card-size, .card-hide { height: 30px; min-width: 36px; }
+    }
+    @media (max-width: 900px) {
+      .cards { grid-template-columns: 1fr; gap: 0.85rem; }
+      .card { grid-column: auto; }
+      .card-size { display: none; }
+      .main-stage { padding: 0.75rem; }
+      .card[data-card="chord"] .chord-hero { font-size: 3rem; }
+      .keys-dock .falling-notes-area { height: 80px; }
+      .piano { height: 130px; }
+    }
   </style>
 </head>
 <body>
@@ -343,8 +400,8 @@
       </div>
       <div class="toolbar-item">Vol <input type="range" id="master-vol" min="-40" max="10" value="-10" style="width: 60px;"></div>
       <div class="toolbar-item">Verb <input type="range" id="master-verb" min="0" max="100" value="30" style="width: 60px;"></div>
-      <div class="toolbar-item soon" title="Coming soon" style="margin-left: 1rem;">Tuning <select class="minimal-select"><option>12-TET</option></select></div>
-      <div class="toolbar-item soon" title="Coming soon">Views <button class="btn-mode">Iso</button> <button class="btn-mode active">Fretboard</button> <button class="btn-mode">Roll</button></div>
+      
+      <div class="toolbar-item">Views <span id="view-chips" class="view-chips"></span></div>
     </div>
   </div>
 
@@ -391,41 +448,121 @@
     </aside>
 
     <!-- Main Stage -->
-    <main class="main-stage">
-      
-      <div class="dashboard-top">
-        <!-- Chord Analysis -->
-        <div class="panel" style="display: flex; flex-direction: column;">
-          <div class="panel-header">
-            <select class="minimal-select soon" style="background: var(--bg-input);"><option>Exact names</option></select>
-            <div class="panel-badge" id="midi-status-badge"><span style="color: var(--accent);">●</span> Loading Engine...</div>
-          </div>
-          <div class="chord-display-area">
-            <div class="chord-hero-box">
-              <div class="chord-hero" id="chord-name">---</div>
-              <div class="chord-sub" id="chord-type">Waiting for input</div>
-              <div class="chord-alt" id="chord-alt"></div>
-            </div>
-            <div class="chord-data-grid">
-              <div class="label">Position</div><div class="val" id="val-position">-</div>
-              <div class="label">Voicing</div><div class="val" id="val-voicing">-</div>
-              <div class="label">Root</div><div class="val highlight" id="val-root">-</div>
-              <div class="label">Intervals</div><div class="val" id="val-intervals">-</div>
-              <div class="label">Spelled</div><div class="val" id="val-spelled">-</div>
-              <div class="label">Notes held</div><div class="val" id="val-held">0</div>
-            </div>
-          </div>
-        </div>
+    <main class="main-stage" id="main-stage">
+      <div class="cards" id="cards">
 
-        <!-- Visualizers Stack -->
-        <div style="display: flex; flex-direction: column; gap: 1.5rem; min-width: 0;" id="visualizers-stack">
-          <!-- Fretboard -->
-          <div class="panel" id="fretboard-panel">
-            <div class="panel-header" style="margin-bottom: 0.5rem;">
-              <div class="panel-badge">Geometry</div>
-              <div class="panel-badge" id="key-badge-1">Key of C major</div>
+        <section class="card" data-card="chord">
+          <header class="card-head"><span class="drag" title="Drag to move">⠿</span><span class="card-title">Chord</span>
+            <span class="card-tools"><span class="panel-badge" id="midi-status-badge"><span style="color: var(--accent);">●</span> Loading…</span><button class="card-size" title="Change width">⅔</button><button class="card-hide" title="Hide">✕</button></span></header>
+          <div class="card-body">
+            <div class="chord-display-area">
+              <div class="chord-hero-box">
+                <div class="chord-hero" id="chord-name">---</div>
+                <div class="chord-sub" id="chord-type">Waiting for input</div>
+                <div class="chord-alt" id="chord-alt"></div>
+              </div>
+              <div class="chord-data-grid">
+                <div class="label">Position</div><div class="val" id="val-position">-</div>
+                <div class="label">Roman</div><div class="val highlight" id="val-roman">-</div>
+                <div class="label">Root</div><div class="val highlight" id="val-root">-</div>
+                <div class="label">Intervals</div><div class="val" id="val-intervals">-</div>
+                <div class="label">Spelled</div><div class="val" id="val-spelled">-</div>
+                <div class="label">Voicing</div><div class="val" id="val-voicing">-</div>
+                <div class="label">Notes held</div><div class="val" id="val-held">0</div>
+              </div>
             </div>
-            
+          </div>
+        </section>
+
+        <section class="card" data-card="box">
+          <header class="card-head"><span class="drag" title="Drag to move">⠿</span><span class="card-title">Chord box</span>
+            <span class="card-tools"><button class="card-size" title="Change width">⅓</button><button class="card-hide" title="Hide">✕</button></span></header>
+          <div class="card-body">
+            <div class="gx-box">
+              <div class="gx-box-head">
+                <span id="gx-pos-tag">Frets 1&ndash;5 (Nut)</span>
+                <span style="display: flex; gap: 4px;">
+                  <button id="gx-prev" title="Shift down 1 fret">&#9664;</button>
+                  <button id="gx-next" title="Shift up 1 fret">&#9654;</button>
+                  <button id="gx-nutbtn" title="Reset to Nut">Nut</button>
+                </span>
+              </div>
+              <div class="gx-box-slider">
+                <span>Fret</span>
+                <input type="range" id="gx-slider" min="0" max="21" value="0">
+                <span id="gx-slider-label">0&ndash;5</span>
+              </div>
+              <svg id="gx-chordbox" viewBox="0 0 240 290"></svg>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" data-card="staff">
+          <header class="card-head"><span class="drag" title="Drag to move">⠿</span><span class="card-title">Staff</span>
+            <span class="card-tools"><span class="panel-badge" id="key-badge-2">Key of C major</span><button class="card-size" title="Change width">½</button><button class="card-hide" title="Hide">✕</button></span></header>
+          <div class="card-body">
+            <div class="grand-staff">
+              <svg class="staff-brace" viewBox="0 0 16 100" preserveAspectRatio="none">
+                <path d="M14,0 C3,0 3,40 0,50 C3,60 3,100 14,100 C11,100 6,75 6,50 C6,25 11,0 14,0 Z"/>
+              </svg>
+              <div class="staff-vline"></div>
+              <div class="stave treble-stave">
+                <div class="clef treble">𝄞</div>
+                <div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div>
+              </div>
+              <div class="stave bass-stave">
+                <div class="clef bass">𝄢</div>
+                <div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div>
+              </div>
+              <div id="staff-notes-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" data-card="voicings">
+          <header class="card-head"><span class="drag" title="Drag to move">⠿</span><span class="card-title">Voicings</span>
+            <span class="card-tools"><button class="card-size" title="Change width">½</button><button class="card-hide" title="Hide">✕</button></span></header>
+          <div class="card-body">
+            <div class="gx-kicker" style="margin-bottom: 0.5rem; text-transform: none; font-weight: 400;">Playable shapes for this chord, tuning and capo. Tap one to apply it.</div>
+            <div class="gx-voicings" id="gx-voicings"></div>
+          </div>
+        </section>
+
+        <section class="card" data-card="neck">
+          <header class="card-head"><span class="drag" title="Drag to move">⠿</span><span class="card-title">Guitar neck</span>
+            <span class="card-tools"><button class="card-size" title="Change width">Full</button><button class="card-hide" title="Hide">✕</button></span></header>
+          <div class="card-body gx-panel">
+            <div class="gx-row">
+              <label>Tuning <select class="minimal-select" id="gx-tuning">
+                <option value="standard">Standard (E A D G B E)</option>
+                <option value="dropD">Drop D (D A D G B E)</option>
+                <option value="halfDown">Half Step Down</option>
+                <option value="dadgad">DADGAD</option>
+                <option value="openD">Open D</option>
+                <option value="openG">Open G</option>
+              </select></label>
+              <label>Capo <select class="minimal-select" id="gx-capo">
+                <option value="0">None</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="7">7th</option>
+              </select></label>
+              <div class="gx-seg">
+                <button class="btn-mode active" id="gx-mode-notes">Notes</button>
+                <button class="btn-mode" id="gx-mode-int">Intervals</button>
+              </div>
+              <button class="gx-btn accent" id="gx-strum-d">&darr; Strum</button>
+              <button class="gx-btn" id="gx-strum-u">&uarr;</button>
+              <button class="gx-btn" id="gx-arp">Arp</button>
+              <button class="gx-btn" id="gx-clear">Clear</button>
+            </div>
+            <div class="gx-presets" id="gx-presets"></div>
+            <div class="gx-neck-scroll"><div id="gx-fretboard" class="gx-fb"></div></div>
+          </div>
+        </section>
+
+        <section class="card" data-card="fretboard">
+          <header class="card-head"><span class="drag" title="Drag to move">⠿</span><span class="card-title">Fretboard map</span>
+            <span class="card-tools"><span class="panel-badge" id="key-badge-1">Key of C major</span><button class="card-size" title="Change width">Full</button><button class="card-hide" title="Hide">✕</button></span></header>
+          <div class="card-body">
+            <div class="gx-kicker" style="margin-bottom: 0.5rem; text-transform: none; font-weight: 400;">Every place the held notes sit on the neck, up to the 18th fret.</div>
             <div style="display: flex; gap: 0.5rem; width: 100%;">
               <div style="display: flex; flex-direction: column; justify-content: space-between; padding: 0.75rem 0; width: 24px;">
                 <div class="string-label-circle" data-string="0">e</div>
@@ -445,108 +582,23 @@
             <div id="fret-labels" style="position: relative; height: 16px; margin-left: 32px; font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;"></div>
             <div id="fb-tuning-label" style="text-align: right; margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">Standard tuning</div>
           </div>
+        </section>
 
-          <!-- Grand Staff -->
-          <div class="panel" id="staff-panel">
-            <div class="panel-header" style="margin-bottom: 0.5rem;">
-              <div class="panel-badge">Notation</div>
-              <div class="panel-badge" id="key-badge-2">Key of C major</div>
-            </div>
-            <div class="grand-staff">
-              <svg class="staff-brace" viewBox="0 0 16 100" preserveAspectRatio="none">
-                <path d="M14,0 C3,0 3,40 0,50 C3,60 3,100 14,100 C11,100 6,75 6,50 C6,25 11,0 14,0 Z"/>
-              </svg>
-              <div class="staff-vline"></div>
-              <div class="stave treble-stave">
-                <div class="clef treble">𝄞</div>
-                <div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div>
-              </div>
-              <div class="stave bass-stave">
-                <div class="clef bass">𝄢</div>
-                <div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div><div class="staff-line"></div>
-              </div>
-              <div id="staff-notes-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;"></div>
-            </div>
-          </div>
-        </div>
       </div>
-
-      <!-- Guitar Neck module -->
-      <div class="panel gx-panel" id="guitar-panel">
-        <div class="gx-head">
-          <div class="section-title" style="margin: 0;">Guitar Neck &middot; Chord Box &middot; Voicings</div>
-          <div class="gx-row">
-            <label>Tuning <select class="minimal-select" id="gx-tuning">
-              <option value="standard">Standard (E A D G B E)</option>
-              <option value="dropD">Drop D (D A D G B E)</option>
-              <option value="halfDown">Half Step Down</option>
-              <option value="dadgad">DADGAD</option>
-              <option value="openD">Open D</option>
-              <option value="openG">Open G</option>
-            </select></label>
-            <label>Capo <select class="minimal-select" id="gx-capo">
-              <option value="0">None</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="7">7th</option>
-            </select></label>
-            <div class="gx-seg">
-              <button class="btn-mode active" id="gx-mode-notes">Notes</button>
-              <button class="btn-mode" id="gx-mode-int">Intervals</button>
-            </div>
-            <button class="gx-btn accent" id="gx-strum-d">&darr; Strum</button>
-            <button class="gx-btn" id="gx-strum-u">&uarr;</button>
-            <button class="gx-btn" id="gx-arp">Arp</button>
-            <button class="gx-btn" id="gx-clear">Clear</button>
-          </div>
-        </div>
-
-        <div class="gx-presets" id="gx-presets"></div>
-
-        <div class="gx-grid">
-          <div class="gx-box">
-            <div class="gx-box-head">
-              <span id="gx-pos-tag">Frets 1&ndash;5 (Nut)</span>
-              <span style="display: flex; gap: 4px;">
-                <button id="gx-prev" title="Shift down 1 fret">&#9664;</button>
-                <button id="gx-next" title="Shift up 1 fret">&#9654;</button>
-                <button id="gx-nutbtn" title="Reset to Nut">Nut</button>
-              </span>
-            </div>
-            <div class="gx-box-slider">
-              <span>Fret</span>
-              <input type="range" id="gx-slider" min="0" max="21" value="0">
-              <span id="gx-slider-label">0&ndash;5</span>
-            </div>
-            <svg id="gx-chordbox" viewBox="0 0 240 290"></svg>
-          </div>
-
-          <div class="gx-analysis">
-            <div class="gx-kicker">Detected Chord</div>
-            <div class="gx-chord" id="gx-chord">--</div>
-            <div class="gx-chips" id="gx-formula"></div>
-            <div class="gx-stats">
-              <div><b>Roman Numeral</b><span id="gx-roman">--</span></div>
-              <div><b>Bass &amp; Inversion</b><span id="gx-inversion">Root Position</span></div>
-            </div>
-            <div class="gx-kicker">Active Notes &amp; Intervals</div>
-            <div class="gx-chips" id="gx-notes"></div>
-          </div>
-        </div>
-
-        <div class="gx-neck-scroll"><div id="gx-fretboard" class="gx-fb"></div></div>
-
-        <div class="gx-kicker">Playable Voicings &mdash; found for this chord, tuning &amp; capo &mdash; click to apply</div>
-        <div class="gx-voicings" id="gx-voicings"></div>
-      </div>
-
-      <!-- Synthesia Piano Roll & Keyboard -->
-      <div class="piano-roll-container" id="piano-panel">
-        <div class="roll-scroll"><div class="roll-inner">
-          <div class="falling-notes-area" id="falling-notes-container"></div>
-          <div id="piano-resizer" title="Drag to resize keyboard"><span>↕</span></div>
-          <div class="piano" id="piano-container"></div>
-        </div></div>
-      </div>
-
     </main>
+  </div>
+
+  <!-- Keys dock: always at the bottom, outside the scrolling page -->
+  <div class="keys-dock" id="keys-dock">
+    <div class="dock-handle" id="roll-resizer" title="Drag to resize the roll"><span></span></div>
+    <div class="falling-notes-area" id="falling-notes-container"></div>
+    <div class="dock-bar">
+      <button class="gx-btn" id="oct-down" title="Lower octave">&#9664; Oct</button>
+      <span id="oct-label">C2 – C7</span>
+      <button class="gx-btn" id="oct-up" title="Higher octave">Oct &#9654;</button>
+      <span class="dock-handle-inline" id="piano-resizer" title="Drag to resize the keys">⇕ Keys size</span>
+    </div>
+    <div class="piano" id="piano-container"></div>
   </div>
 
   <!-- Settings Modal Overlay -->
@@ -583,19 +635,17 @@
         </div>
       </div>
       <div class="settings-section">
-        <h3>View Toggles</h3>
-        <div class="control-group">
-          <label class="checkbox-row"><div class="checkbox" id="toggle-piano"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Piano Roll</label>
-          <label class="checkbox-row"><div class="checkbox" id="toggle-fretboard"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Fretboard</label>
-          <label class="checkbox-row"><div class="checkbox" id="toggle-staff"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Grand Staff</label>
-          <label class="checkbox-row"><div class="checkbox" id="toggle-guitar"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></div> Show Guitar Neck</label>
+        <h3>Layout</h3>
+        <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0.75rem;">
+          Show or hide sections with <b style="color: var(--text-main);">Views</b> in the toolbar. Drag a section by its <b style="color: var(--text-main);">⠿</b> handle to move it, and tap <b style="color: var(--text-main);">⅓ ½ ⅔ Full</b> to change its width.
         </div>
+        <button id="reset-layout" class="btn-outline" style="width: 100%;">Reset layout</button>
       </div>
       <div class="settings-section">
         <h3>About</h3>
         <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
           <p><strong style="color: var(--text-main);">ChordLens Studio</strong></p>
-          <p>Version 3.2 (formerly FretHarmonix)</p>
+          <p>Version 3.3 (formerly FretHarmonix)</p>
           <p style="margin-top: 0.5rem;">Chord detection from MIDI, piano or guitar neck, key-aware spelling and Roman numerals, a voicing finder for any chord, and a built-in synth.</p>
           <p style="margin-top: 0.5rem;">Piano samples: VSO2 (CC0). Acoustic guitar samples: University of Iowa Electronic Music Studios, via tonejs-instruments (MIT).</p>
         </div>
@@ -691,28 +741,8 @@
       settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.style.display = 'none'; });
 
       const sidebar = document.querySelector('.sidebar');
-      if (window.innerWidth < 1100) sidebar.classList.add('collapsed');
+      if (window.innerWidth < 1100 || window.matchMedia('(pointer: coarse)').matches) sidebar.classList.add('collapsed');
       $('toggle-sidebar').addEventListener('click', () => sidebar.classList.toggle('collapsed'));
-
-      // View toggles (remembered)
-      function bindToggle(boxId, panelId) {
-        const box = $(boxId), panel = $(panelId);
-        if (!box || !panel) return;
-        const row = box.closest('label') || box;
-        const tick = box.querySelector('svg');
-        let on = LS.get('view-' + panelId, '1') === '1';
-        const apply = () => {
-          panel.style.display = on ? '' : 'none';
-          tick.style.display = on ? 'block' : 'none';
-          box.style.background = on ? '' : 'var(--bg-input)';
-        };
-        apply();
-        row.addEventListener('click', (e) => { e.preventDefault(); on = !on; apply(); LS.set('view-' + panelId, on ? '1' : '0'); });
-      }
-      bindToggle('toggle-piano', 'piano-panel');
-      bindToggle('toggle-fretboard', 'fretboard-panel');
-      bindToggle('toggle-staff', 'staff-panel');
-      bindToggle('toggle-guitar', 'guitar-panel');
 
       /* =========================================
          2. Audio (everything goes through Tone, so Vol, Verb, Mute and Capture cover it all)
@@ -1076,23 +1106,43 @@
          5. Piano keys
       ========================================= */
       const pianoContainer = $('piano-container');
-      const START_NOTE = 36; // C2
-      const NUM_KEYS = 72;   // 6 octaves
       const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
-      let keysHtml = '';
-      for (let i = 0; i < NUM_KEYS; i++) {
-        const pc = i % 12;
-        const octave = Math.floor((START_NOTE + i) / 12) - 1;
-        const label = pc === 0 ? `<span style="position:absolute; bottom:2px; left:50%; transform:translateX(-50%); font-size:0.55rem; color:#a1a1aa; pointer-events:none;">C${octave}</span>` : '';
-        keysHtml += `<div class="${IS_BLACK[pc] ? 'key-black' : 'key-white'}" data-note="${START_NOTE + i}" style="position:relative;">${label}</div>`;
+      const WHITE_OF = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+      // The keyboard shows as many octaves as fit (big enough to play with fingers); arrows move it.
+      const piano = { start: 36, count: 73, whites: 43, octaves: 6, shift: parseInt(LS.get('piano-shift', '0'), 10) || 0 };
+      function fitOctaves() {
+        const w = pianoContainer.clientWidth || window.innerWidth;
+        const minWhite = window.matchMedia('(pointer: coarse)').matches ? 34 : 26;
+        return Math.max(2, Math.min(6, Math.floor(w / (7 * minWhite))));
       }
-      pianoContainer.innerHTML = keysHtml;
+      function buildPiano() {
+        const oct = fitOctaves();
+        piano.octaves = oct;
+        let start = 60 - 12 * Math.floor(oct / 2) + 12 * piano.shift;
+        start = Math.max(24, Math.min(108 - oct * 12, start));
+        piano.shift = Math.round((start - (60 - 12 * Math.floor(oct / 2))) / 12);
+        piano.start = start; piano.count = oct * 12 + 1; piano.whites = oct * 7 + 1;
+        const bw = (100 / piano.whites) * 0.62;
+        pianoContainer.style.setProperty('--bw', bw + '%');
+        let html = '';
+        for (let i = 0; i < piano.count; i++) {
+          const n = start + i, pc = n % 12;
+          const label = pc === 0 ? `<span class="key-label">C${Math.floor(n / 12) - 1}</span>` : '';
+          html += `<div class="${IS_BLACK[pc] ? 'key-black' : 'key-white'}" data-note="${n}">${label}</div>`;
+        }
+        pianoContainer.innerHTML = html;
+        const lab = $('oct-label');
+        if (lab) lab.textContent = `C${start / 12 - 1} – C${(start + piano.count - 1) / 12 - 1}`;
+        // (on the very first build these don't exist yet)
+        try { fallingArea.querySelectorAll('.falling-note').forEach(b => b.remove()); } catch (e) {}
+        try { [...held, ...sustained, ...shape].forEach(n => setKey(n, true)); } catch (e) {}
+      }
       function setKey(n, on) {
         const k = pianoContainer.querySelector(`[data-note="${n}"]`);
         if (!k) return;
         k.classList.toggle('active', on);
-        k.style.borderColor = on ? 'var(--accent)' : '';
       }
+      buildPiano();
 
       /* =========================================
          6. Top fretboard (geometry view)
@@ -1218,13 +1268,13 @@
       const fallingArea = $('falling-notes-container');
       const activeBlocks = new Map();
       function getNotePos(note) {
-        const idx = note - START_NOTE;
-        if (idx < 0 || idx >= NUM_KEYS) return null;
-        const octave = Math.floor(idx / 12), pc = idx % 12;
-        const whiteIdx = octave * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc];
-        const ww = 100 / 42;
+        const idx = note - piano.start;
+        if (idx < 0 || idx >= piano.count) return null;
+        const pc = note % 12;
+        const whiteIdx = Math.floor(idx / 12) * 7 + WHITE_OF[pc];
+        const ww = 100 / piano.whites, bw = ww * 0.62;
         if (!IS_BLACK[pc]) return { left: whiteIdx * ww, width: ww, black: false };
-        return { left: (whiteIdx + 1) * ww - 0.75, width: 1.5, black: true };
+        return { left: (whiteIdx + 1) * ww - bw / 2, width: bw, black: true };
       }
       function releaseBlock(block) { block.dataset.active = 'false'; block.classList.add('released'); }
       // autoMs: release after a fixed time (used for guitar plucks, which don't have a key-up).
@@ -1717,25 +1767,9 @@
         fb.appendChild(nums);
       }
 
-      function gxRenderText(c, notes) {
-        const chord = $('gx-chord'), formula = $('gx-formula'), roman = $('gx-roman'), inv = $('gx-inversion'), notesEl = $('gx-notes');
-        const hint = (t) => `<span class="gx-kicker" style="text-transform:none;font-weight:400;">${t}</span>`;
-        if (!c) {
-          chord.textContent = '--';
-          formula.innerHTML = hint('Click frets, pick a preset, or play the keys');
-          roman.textContent = '--';
-          inv.textContent = 'Root position';
-          notesEl.innerHTML = hint('No notes active');
-          return;
-        }
-        chord.textContent = c.name;
-        roman.textContent = `${romanOf(c)} (${keyLabel()})`;
-        inv.textContent = `${inversionOf(c)} · Bass ${nn(c.bassPc)}`;
-        formula.innerHTML = c.intervals.map(i => `<span class="gx-chip">${intervalLabel(i, c.intervals)}</span>`).join('');
-        notesEl.innerHTML = notes.map(m => {
-          const name = nn(m % 12) + (Math.floor(m / 12) - 1);
-          return `<span class="gx-chip">${name} <span style="opacity:.6">(${intervalLabel((m % 12 - c.rootPc + 12) % 12, c.intervals)})</span></span>`;
-        }).join('');
+      function gxRenderText(c) {
+        const r = $('val-roman');
+        if (r) r.textContent = c ? `${romanOf(c)}  ·  ${keyLabel()}` : '-';
       }
 
       function gxRenderVoicings(c) {
@@ -1870,26 +1904,45 @@
       }
 
       /* =========================================
-         13. Keyboard height resizer
+         13. Keys dock: sizes, octave shift, touch guard
       ========================================= */
-      const resizer = $('piano-resizer');
-      let resizing = false, lastY = 0;
-      const startResize = (y) => { resizing = true; lastY = y; document.body.style.cursor = 'ns-resize'; };
-      const doResize = (y) => {
-        if (!resizing) return;
-        const h = Math.max(80, Math.min(400, pianoContainer.offsetHeight + (lastY - y)));
-        lastY = y;
-        pianoContainer.style.height = h + 'px';
-      };
-      const stopResize = () => { if (resizing) { resizing = false; document.body.style.cursor = ''; LS.set('piano-h', pianoContainer.style.height); } };
-      const savedH = LS.get('piano-h', null);
-      if (savedH) pianoContainer.style.height = savedH;
-      resizer.addEventListener('mousedown', (e) => startResize(e.clientY));
-      document.addEventListener('mousemove', (e) => doResize(e.clientY));
-      document.addEventListener('mouseup', stopResize);
-      resizer.addEventListener('touchstart', (e) => startResize(e.touches[0].clientY), { passive: true });
-      document.addEventListener('touchmove', (e) => doResize(e.touches[0].clientY), { passive: true });
-      document.addEventListener('touchend', stopResize);
+      function makeResizer(handle, target, min, max, key) {
+        let on = false, lastY = 0;
+        const saved = LS.get(key, null);
+        if (saved) target.style.height = saved;
+        handle.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); on = true; lastY = e.clientY;
+          try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        handle.addEventListener('pointermove', (e) => {
+          if (!on) return;
+          const hgt = Math.max(min, Math.min(max, target.offsetHeight + (lastY - e.clientY)));
+          lastY = e.clientY;
+          target.style.height = hgt + 'px';
+        });
+        const end = () => { if (on) { on = false; LS.set(key, target.style.height); } };
+        handle.addEventListener('pointerup', end);
+        handle.addEventListener('pointercancel', end);
+      }
+      makeResizer($('piano-resizer'), pianoContainer, 70, 320, 'piano-h');
+      makeResizer($('roll-resizer'), $('falling-notes-container'), 40, 420, 'roll-h');
+
+      const shiftOct = (d) => { piano.shift += d; buildPiano(); LS.set('piano-shift', String(piano.shift)); };
+      $('oct-down').addEventListener('click', () => shiftOct(-1));
+      $('oct-up').addEventListener('click', () => shiftOct(1));
+      let lastOct = piano.octaves;
+      window.addEventListener('resize', () => {
+        clearTimeout(window.__clResize);
+        window.__clResize = setTimeout(() => { if (fitOctaves() !== lastOct) { lastOct = fitOctaves(); buildPiano(); } }, 150);
+      });
+
+      // iPad / iPhone: several fingers on the keys must never scroll, zoom or bounce the page
+      const dock = $('keys-dock');
+      ['touchstart', 'touchmove', 'touchend'].forEach(t => dock.addEventListener(t, (e) => {
+        if (e.target.closest('button, select, input')) return;
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false }));
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => dock.addEventListener(t, (e) => e.preventDefault()));
 
       // Mode buttons visual state (the unfinished ones are disabled in the markup)
       document.querySelectorAll('.mode-group .btn-mode').forEach(btn => {
@@ -2174,14 +2227,128 @@
         img.src = url;
       });
 
+      /* =========================================
+         17. Layout: sections you can move, resize and hide
+      ========================================= */
+      const CARDS = ['chord', 'box', 'staff', 'voicings', 'neck', 'fretboard'];
+      const CARD_NAMES = { chord: 'Chord', box: 'Chord box', staff: 'Staff', voicings: 'Voicings', neck: 'Neck', fretboard: 'Fretboard map', roll: 'Roll', keys: 'Keys' };
+      const DEFAULT_LAYOUT = {
+        order: ['chord', 'box', 'staff', 'voicings', 'neck', 'fretboard'],
+        span: { chord: 4, box: 2, staff: 3, voicings: 3, neck: 6, fretboard: 6 },
+        hidden: { fretboard: true }
+      };
+      const SPANS = [2, 3, 4, 6];
+      const SPAN_LABEL = { 2: '⅓', 3: '½', 4: '⅔', 6: 'Full' };
+      const cardsEl = $('cards');
+      let layout = null;
+      try { layout = JSON.parse(LS.get('layout', 'null')); } catch (e) { layout = null; }
+      if (!layout || !Array.isArray(layout.order)) layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+      layout.span = layout.span || {}; layout.hidden = layout.hidden || {};
+      CARDS.forEach(k => {
+        if (!layout.order.includes(k)) layout.order.push(k);
+        if (!SPANS.includes(layout.span[k])) layout.span[k] = DEFAULT_LAYOUT.span[k];
+      });
+      layout.order = layout.order.filter(k => CARDS.includes(k));
+      const saveLayout = () => LS.set('layout', JSON.stringify(layout));
+
+      function applyLayout() {
+        layout.order.forEach(k => {
+          const el = cardsEl.querySelector(`[data-card="${k}"]`);
+          if (!el) return;
+          cardsEl.appendChild(el);
+          el.style.setProperty('--span', layout.span[k]);
+          el.hidden = !!layout.hidden[k];
+          const sb = el.querySelector('.card-size');
+          if (sb) sb.textContent = SPAN_LABEL[layout.span[k]];
+        });
+        const rollOff = !!layout.hidden.roll, keysOff = !!layout.hidden.keys;
+        $('falling-notes-container').style.display = rollOff ? 'none' : '';
+        $('roll-resizer').style.display = rollOff ? 'none' : '';
+        pianoContainer.style.display = keysOff ? 'none' : '';
+        $('piano-resizer').style.display = (keysOff || rollOff) ? 'none' : '';
+        $('keys-dock').classList.toggle('dock-min', rollOff && keysOff);
+        renderViewChips();
+      }
+      function renderViewChips() {
+        const box = $('view-chips');
+        box.innerHTML = '';
+        [...CARDS, 'roll', 'keys'].forEach(k => {
+          const b = document.createElement('button');
+          b.className = 'view-chip' + (layout.hidden[k] ? '' : ' on');
+          b.textContent = CARD_NAMES[k];
+          b.title = (layout.hidden[k] ? 'Show ' : 'Hide ') + CARD_NAMES[k];
+          b.onclick = () => { layout.hidden[k] = !layout.hidden[k]; applyLayout(); saveLayout(); if (k === 'keys' && !layout.hidden.keys) buildPiano(); };
+          box.appendChild(b);
+        });
+      }
+      cardsEl.addEventListener('click', (e) => {
+        const card = e.target.closest('.card');
+        if (!card) return;
+        const k = card.dataset.card;
+        if (e.target.closest('.card-hide')) { layout.hidden[k] = true; applyLayout(); saveLayout(); toast(`${CARD_NAMES[k]} hidden — bring it back from Views`); }
+        if (e.target.closest('.card-size')) {
+          layout.span[k] = SPANS[(SPANS.indexOf(layout.span[k]) + 1) % SPANS.length];
+          applyLayout(); saveLayout();
+        }
+      });
+      // Drag a section by its ⠿ handle to move it (mouse, pen or finger)
+      cardsEl.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('.drag');
+        if (!handle) return;
+        e.preventDefault();
+        const card = handle.closest('.card');
+        const stage = $('main-stage');
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        card.classList.add('dragging');
+        let scrollTimer = null, lastEv = e;
+        const placeAt = (ev) => {
+          card.style.pointerEvents = 'none';
+          const under = document.elementFromPoint(ev.clientX, ev.clientY);
+          card.style.pointerEvents = '';
+          const target = under && under.closest('.card');
+          if (!target || target === card || target.parentElement !== cardsEl) return;
+          const kids = [...cardsEl.children];
+          cardsEl.insertBefore(card, kids.indexOf(target) > kids.indexOf(card) ? target.nextSibling : target);
+        };
+        const move = (ev) => { if (ev.pointerId !== e.pointerId) return; lastEv = ev; placeAt(ev); };
+        scrollTimer = setInterval(() => {
+          const r = stage.getBoundingClientRect();
+          if (lastEv.clientY < r.top + 50) stage.scrollBy(0, -14);
+          else if (lastEv.clientY > r.bottom - 50) stage.scrollBy(0, 14);
+        }, 16);
+        const up = () => {
+          clearInterval(scrollTimer);
+          card.classList.remove('dragging');
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', up);
+          layout.order = [...cardsEl.children].map(c => c.dataset.card);
+          saveLayout();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+      });
+      $('reset-layout').addEventListener('click', () => {
+        layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+        saveLayout();
+        ['piano-h', 'roll-h', 'piano-shift'].forEach(k => LS.del(k));
+        pianoContainer.style.height = ''; $('falling-notes-container').style.height = '';
+        piano.shift = 0;
+        applyLayout(); buildPiano();
+        toast('Layout reset');
+      });
+      applyLayout();
+
       // Test hook (harmless in normal use)
-      window.ChordLens = { sound, keysInstrument, neckInstrument, grandPiano, acousticGuitar, player, parseMidi, writeChordMidi, detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, intervalLabel, get frets() { return gxFrets; } };
+      window.ChordLens = { piano, buildPiano, get layout() { return layout; }, sound, keysInstrument, neckInstrument, grandPiano, acousticGuitar, player, parseMidi, writeChordMidi, detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, intervalLabel, get frets() { return gxFrets; } };
 
       updateKeyBadges();
       updateTopTuningLabels();
       gxUpdateSlider();
       refresh('init');
     });
+
 
   </script>
 </body>

@@ -8,6 +8,8 @@
 
 ## Features
 
+- **Your layout:** every section (Chord, Chord box, Staff, Voicings, Neck, Fretboard map) can be dragged by its ⠿ handle, set to ⅓, ½, ⅔ or full width, and shown or hidden from **Views**. Your layout is remembered.
+- **Keys dock:** the keyboard and falling-notes roll stay fixed at the bottom, sized for fingers on iPad and iPhone, with octave arrows. Multi-touch chords never scroll or zoom the page.
 - **Chord detection** covers triads, 6ths, 7ths, 9ths, 11ths, 13ths, sus, altered and slash chords, with alternative readings.
 - **Key-aware spelling.** Flat keys spell with flats and sharp keys with sharps, on screen and on the staff.
 - **Roman numerals** in any major or minor key (ii7, V7, vii°, bIII and so on).
