@@ -4,7 +4,7 @@
 
 **Live app:** https://sampatwardhan100-lab.github.io/ChordLens/
 
-**New version 4 (testing):** https://sampatwardhan100-lab.github.io/ChordLens/next/ is a full-screen redesign for iPad landscape and laptops. The main link stays on version 3.2 until v4 is approved.
+**New version 4 (testing):** https://sampatwardhan100-lab.github.io/ChordLens/next/ is a full-screen redesign for iPad landscape and laptops: move panels by their ⠿ handle, resize them by dragging the gaps, and save your own layouts under Views. The main link stays on version 3.2 until v4 is approved.
 
 ![ChordLens screenshot](screenshot.png)
 

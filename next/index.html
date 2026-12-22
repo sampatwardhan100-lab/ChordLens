@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#09090b">
-<title>ChordLens v4.0</title>
+<title>ChordLens v4.1</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 <style>
   :root {
@@ -80,18 +80,39 @@
 
   /* ---------- Stage ---------- */
   .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--gap); gap: 0; }
-  .info { flex: 0 0 var(--info-h, 40%); min-height: 120px; display: flex; gap: var(--gap); }
-  .split { flex: none; height: var(--gap); position: relative; cursor: ns-resize; touch-action: none; }
-  .split::after { content: ''; position: absolute; left: 50%; top: 50%; width: 48px; height: 4px; border-radius: 2px; background: var(--line-2); transform: translate(-50%, -50%); }
-  .split:hover::after, .split.drag::after { background: var(--accent); }
-  .inst { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  /* Layout: rows of panels. Every gap between panels or rows is a drag handle. */
+  .grid { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+  .lrow { display: flex; flex-basis: 0; min-width: 0; }
+  .lrow > .panel { flex-basis: 0; }
+  .vdiv, .hdiv { flex: none; position: relative; touch-action: none; }
+  .vdiv { width: var(--gap); cursor: ew-resize; }
+  .hdiv { height: var(--gap); cursor: ns-resize; }
+  .hgap { flex: none; height: var(--gap); }
+  .vdiv::after, .hdiv::after, .rsplit::after { content: ''; position: absolute; left: 50%; top: 50%; border-radius: 2px; background: var(--line-2); transform: translate(-50%, -50%); transition: background 0.15s; }
+  .vdiv::after { width: 4px; height: 36px; }
+  .hdiv::after { width: 44px; height: 4px; }
+  .vdiv:hover::after, .hdiv:hover::after, .vdiv.drag::after, .hdiv.drag::after, .rsplit:hover::after, .rsplit.drag::after { background: var(--accent); }
+  .vdiv::before, .hdiv::before { content: ''; position: absolute; inset: -8px; }
+  .grab { cursor: grab; touch-action: none; color: var(--dim); font-size: 15px; line-height: 1; padding: 6px 6px 6px 0; margin-left: -4px; }
+  .grab:hover { color: var(--accent); }
+  .panel.moving { opacity: 0.4; }
+  .drop-ind { position: fixed; z-index: 800; border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 10px; pointer-events: none; display: none; }
+  .rsplit { flex: none; height: 12px; position: relative; cursor: ns-resize; touch-action: none; border-bottom: 1px solid var(--line); }
+  .rsplit::after { width: 44px; height: 4px; }
+  .rsplit[hidden] { display: none; }
+  .layout-list { display: flex; flex-direction: column; gap: 4px; padding: 0 4px; }
+  .lay { display: flex; gap: 4px; }
+  .lay .chipbtn { flex: 1; text-align: left; padding: 0 12px; font-weight: 500; }
+  .lay .del { flex: none; width: 40px; }
 
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
   .panel[hidden] { display: none; }
   .ph { flex: none; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); min-width: 0; }
   .ph .t { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   .ph .sub { font-size: 0.75rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ph .tools { margin-left: auto; display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .ph .tools { margin-left: auto; display: flex; align-items: center; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; flex-shrink: 1; }
+  .ph .tools::-webkit-scrollbar { display: none; }
+  .ph .tools > * { flex-shrink: 0; }
   .mini { height: 28px; min-width: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--panel-2); font-size: 0.78rem; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
   .mini:hover { border-color: var(--accent); color: var(--accent); }
   .mini.accent { border-color: var(--accent); color: var(--accent); }
@@ -99,10 +120,6 @@
   .pb { flex: 1; min-height: 0; min-width: 0; position: relative; }
 
   /* chord panel */
-  #p-chord { flex: 1.35 1 0; }
-  #p-box { flex: 0.8 1 0; max-width: 300px; }
-  #p-staff { flex: 1 1 0; }
-  #p-voicings { flex: 1.1 1 0; }
   .chord-b { container-type: size; overflow: hidden; }
   .cwrap { position: absolute; inset: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
   .cwrap > :first-child { margin-top: auto; } .cwrap > :last-child { margin-bottom: auto; }
@@ -132,15 +149,13 @@
   .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; color: var(--dim); font-size: 0.85rem; }
 
   /* instruments */
-  #p-neck { flex: 1.15 1 0; min-height: 150px; }
-  #p-keys { flex: 1 1 0; min-height: 120px; }
   .neck-b { touch-action: manipulation; }
   .keys-b { display: flex; flex-direction: column; touch-action: none; overscroll-behavior: contain; }
-  .roll { flex: 0.75 1 0; min-height: 0; position: relative; overflow: hidden; background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% 36px; border-bottom: 1px solid var(--line); }
+  .roll { flex: 0.45 1 0; min-height: 0; position: relative; overflow: hidden; background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% 36px; border-bottom: 1px solid var(--line); }
   .roll[hidden] { display: none; }
   .roll .fall { position: absolute; background: var(--accent); border-radius: 4px; opacity: 0.88; box-shadow: 0 0 10px var(--accent-soft); }
   .roll .fall.rel { opacity: 0.45; box-shadow: none; }
-  .piano { flex: 1 1 0; min-height: 60px; display: flex; position: relative; touch-action: none; -webkit-touch-callout: none; }
+  .piano { flex: 0.55 1 0; min-height: 60px; display: flex; position: relative; touch-action: none; -webkit-touch-callout: none; }
   .kw { flex: 1; background: #f4f4f5; border: 1px solid #c8c8cf; border-top: none; border-radius: 0 0 6px 6px; position: relative; }
   .kb { width: var(--bw); margin: 0 calc(var(--bw) / -2); height: 61%; background: #18181b; border-radius: 0 0 4px 4px; z-index: 2; position: relative; box-shadow: inset 0 -3px 0 #2a2a30; }
   .kw.on { background: var(--accent); border-color: var(--accent-2); }
@@ -161,15 +176,6 @@
   /* ---------- Adapting ---------- */
   /* Narrow laptops / iPad landscape: hide secondary labels */
   @media (max-width: 1180px) { .hide-md { display: none !important; } .scrub { flex-basis: 110px; } }
-  /* Portrait tablets and phones: info panels wrap into two rows */
-  @media (max-width: 900px), (orientation: portrait) {
-    .info { flex-wrap: wrap; align-content: stretch; }
-    #p-chord { flex: 1 1 100%; min-height: 0; }
-    #p-box, #p-staff, #p-voicings { flex: 1 1 0; max-width: none; }
-    .info > .panel { min-height: 0; }
-    .info { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: 1fr 1.5fr; }
-    #p-chord { grid-column: 1 / -1; }
-  }
   @media (max-width: 760px) {
     .hide-sm { display: none !important; }
     .top { gap: 6px; padding: 0 6px; }
@@ -204,9 +210,10 @@
 </header>
 
 <main class="stage" id="stage">
-  <section class="info" id="info">
+  <div class="grid" id="grid"></div>
+  <div id="store" hidden>
     <div class="panel" id="p-chord">
-      <div class="ph"><span class="t">Chord</span><span class="sub" id="chord-pos"></span></div>
+      <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Chord</span><span class="sub" id="chord-pos"></span></div>
       <div class="pb chord-b"><div class="cwrap">
         <div class="cname" id="c-name">—</div>
         <div class="ctype" id="c-type">Play the keys, tap the neck or load a MIDI file</div>
@@ -220,25 +227,20 @@
       </div></div>
     </div>
     <div class="panel" id="p-box">
-      <div class="ph"><span class="t">Box</span><span class="sub" id="box-pos">Frets 1–5</span>
+      <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Box</span><span class="sub" id="box-pos">Frets 1–5</span>
         <span class="tools"><button class="mini" id="box-prev" title="Move window down">◀</button><button class="mini" id="box-next" title="Move window up">▶</button></span></div>
       <div class="pb"><svg class="fit" id="box-svg" preserveAspectRatio="xMidYMid meet"></svg></div>
     </div>
     <div class="panel" id="p-staff">
-      <div class="ph"><span class="t">Staff</span><span class="sub" id="staff-key"></span></div>
+      <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Staff</span><span class="sub" id="staff-key"></span></div>
       <div class="pb"><svg class="fit" id="staff-svg" viewBox="0 0 240 200" preserveAspectRatio="xMidYMid meet"></svg></div>
     </div>
     <div class="panel" id="p-voicings">
-      <div class="ph"><span class="t">Voicings</span><span class="sub" id="voicing-sub"></span></div>
+      <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Voicings</span><span class="sub" id="voicing-sub"></span></div>
       <div class="pb"><div class="voice-grid" id="voice-grid"></div><div class="empty" id="voice-empty">Shapes for the chord you play appear here</div></div>
     </div>
-  </section>
-
-  <div class="split" id="split" title="Drag to resize"></div>
-
-  <section class="inst" id="inst">
     <div class="panel" id="p-neck">
-      <div class="ph"><span class="t">Neck</span>
+      <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Neck</span>
         <span class="tools">
           <select class="mini" id="tuning" title="Tuning">
             <option value="standard">Standard</option><option value="dropD">Drop D</option><option value="halfDown">½ step down</option>
@@ -259,15 +261,17 @@
       <div class="pb neck-b" id="neck-wrap"><svg id="neck-svg" style="position:absolute; inset:0; width:100%; height:100%;"></svg></div>
     </div>
     <div class="panel" id="p-keys">
-      <div class="ph"><span class="t">Keys</span><span class="sub" id="oct-label">C3 – C6</span>
+      <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Keys</span><span class="sub" id="oct-label">C3 – C6</span>
         <span class="tools"><button class="mini" id="oct-down" title="Lower octave">◀ Oct</button><button class="mini" id="oct-up" title="Higher octave">Oct ▶</button></span></div>
       <div class="pb keys-b" id="keys-b">
         <div class="roll" id="roll"></div>
+        <div class="rsplit" id="rsplit" title="Drag to resize the roll"></div>
         <div class="piano" id="piano"></div>
       </div>
     </div>
-  </section>
+  </div>
 </main>
+<div class="drop-ind" id="drop-ind"></div>
 
 <!-- Popovers -->
 <div class="pop" id="pop-key">
@@ -277,10 +281,11 @@
 </div>
 <div class="pop" id="pop-views">
   <h4>Layouts</h4>
-  <div class="seg" style="margin: 0 4px 8px;"><button data-preset="all">Everything</button><button data-preset="guitar">Guitar</button><button data-preset="piano">Piano</button></div>
+  <div class="layout-list" id="layout-list"></div>
+  <div style="padding: 6px 4px 2px;"><button class="mini" id="save-layout" style="width: 100%; height: 36px;">＋ Save current layout…</button></div>
   <h4>Show</h4>
   <div class="toggles" id="view-toggles"></div>
-  <p style="color: var(--dim); font-size: 0.75rem; padding: 6px 4px 2px; line-height: 1.4;">Drag the bar between the top and bottom halves to resize them.</p>
+  <p style="color: var(--dim); font-size: 0.75rem; padding: 6px 4px 2px; line-height: 1.45; max-width: 300px;"><b style="color: var(--text);">Move:</b> drag a panel's ⠿ onto another panel. Drop on its left or right side to sit next to it, or near its top or bottom edge for a new row.<br><b style="color: var(--text);">Resize:</b> drag any gap between panels.</p>
 </div>
 <div class="pop" id="pop-sound">
   <h4>Sound</h4>
@@ -311,7 +316,7 @@
       <div class="row" style="display:flex; align-items:center; gap:8px; padding:8px 4px;"><label style="flex:1; color: var(--muted);">Custom accent</label><input type="color" id="accent-pick" value="#06b6d4"></div>
     </div>
     <div><button class="mini" id="reset-layout" style="width:100%; height:38px;">Reset layout and sizes</button></div>
-    <p><b style="color: var(--text);">ChordLens 4.0</b> (formerly FretHarmonix). Chord detection from MIDI, keys or guitar neck; key-aware spelling and Roman numerals; a voicing finder for any chord; recorded piano and guitar.</p>
+    <p><b style="color: var(--text);">ChordLens 4.1</b> (formerly FretHarmonix). Chord detection from MIDI, keys or guitar neck; key-aware spelling and Roman numerals; a voicing finder for any chord; recorded piano and guitar.</p>
     <p>Piano samples: VSO2 (CC0). Acoustic guitar: University of Iowa Electronic Music Studios, via tonejs-instruments (MIT). Audio engine: Tone.js.</p>
   </div>
 </div>
@@ -1277,59 +1282,290 @@ document.addEventListener('DOMContentLoaded', () => {
   $('neck-clear').addEventListener('click', () => { frets = [-1, -1, -1, -1, -1, -1]; pushNeck(); });
 
   /* =========================================================
-     LAYOUT: views, presets, splitter
+     LAYOUT: rows of panels you can move, resize, hide, save and recall
   ========================================================= */
-  const VIEWS = { chord: 'Chord', box: 'Box', staff: 'Staff', voicings: 'Voicings', neck: 'Neck', keys: 'Keys', roll: 'Roll' };
-  const LAYOUTS = {
-    all: { chord: 1, box: 1, staff: 1, voicings: 1, neck: 1, keys: 1, roll: 0 },
-    guitar: { chord: 1, box: 1, staff: 0, voicings: 1, neck: 1, keys: 0, roll: 0 },
-    piano: { chord: 1, box: 0, staff: 1, voicings: 0, neck: 0, keys: 1, roll: 1 }
+  const PANELS = { chord: 'p-chord', box: 'p-box', staff: 'p-staff', voicings: 'p-voicings', neck: 'p-neck', keys: 'p-keys' };
+  const NAMES = { chord: 'Chord', box: 'Box', staff: 'Staff', voicings: 'Voicings', neck: 'Neck', keys: 'Keys', roll: 'Roll' };
+  const MINW = { chord: 210, box: 170, staff: 190, voicings: 190, neck: 340, keys: 300 };
+  const MINH = { chord: 110, box: 150, staff: 130, voicings: 130, neck: 150, keys: 140 };
+  const BUILTIN = {
+    'Everything': { rows: [{ h: 1.1, p: [['chord', 1.35], ['box', 0.8], ['staff', 1], ['voicings', 1.1]] }, { h: 0.95, p: [['neck', 1]] }, { h: 1.25, p: [['keys', 1]] }], roll: 1, rollw: 0.42 },
+    'Guitar': { rows: [{ h: 1, p: [['chord', 1], ['box', 0.8], ['voicings', 1.4]] }, { h: 1.5, p: [['neck', 1]] }], roll: 0, rollw: 0.42 },
+    'Piano': { rows: [{ h: 0.9, p: [['chord', 1.2], ['staff', 1]] }, { h: 1.7, p: [['keys', 1]] }], roll: 1, rollw: 0.5 },
+    'Guitar + Keys': { rows: [{ h: 1, p: [['chord', 1], ['box', 0.75], ['voicings', 1.2]] }, { h: 1.1, p: [['neck', 1]] }, { h: 0.9, p: [['keys', 1]] }], roll: 0, rollw: 0.42 }
   };
-  let views;
-  try { views = JSON.parse(LS.get('v4-views', 'null')); } catch (e) { views = null; }
-  if (!views) views = Object.assign({}, LAYOUTS.all);
-  Object.keys(VIEWS).forEach(k => { if (views[k] === undefined) views[k] = LAYOUTS.all[k]; });
-  function applyViews() {
-    $('p-chord').hidden = !views.chord; $('p-box').hidden = !views.box; $('p-staff').hidden = !views.staff; $('p-voicings').hidden = !views.voicings;
-    $('p-neck').hidden = !views.neck; $('p-keys').hidden = !(views.keys || views.roll);
-    $('piano').style.display = views.keys ? '' : 'none';
-    rollEl.hidden = !views.roll;
-    const infoOn = views.chord || views.box || views.staff || views.voicings, instOn = views.neck || views.keys || views.roll;
-    $('info').style.display = infoOn ? '' : 'none';
-    $('inst').style.display = instOn ? '' : 'none';
-    $('split').style.display = infoOn && instOn ? '' : 'none';
-    $('info').style.flex = instOn ? '' : '1 1 auto';
-    const cols = ['box', 'staff', 'voicings'].filter(k => views[k]).length || 1;
-    $('info').style.setProperty('--cols', cols);
-    $('view-toggles').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="chipbtn${views[k] ? ' on' : ''}" data-v="${k}">${v}</button>`).join('');
-    document.querySelectorAll('#pop-views [data-preset]').forEach(b => b.classList.toggle('on', Object.keys(VIEWS).every(k => !!views[k] === !!LAYOUTS[b.dataset.preset][k])));
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function normalize(L) {
+    if (!L || !Array.isArray(L.rows)) L = clone(BUILTIN['Everything']);
+    const seen = new Set();
+    L.rows = L.rows.map(r => ({
+      h: +r.h > 0 ? +r.h : 1,
+      p: (r.p || []).filter(x => Array.isArray(x) && PANELS[x[0]] && !seen.has(x[0]) && seen.add(x[0])).map(x => [x[0], +x[1] > 0 ? +x[1] : 1])
+    })).filter(r => r.p.length);
+    if (!L.rows.length) L = clone(BUILTIN['Everything']);
+    L.roll = L.roll ? 1 : 0;
+    L.rollw = Math.max(0.12, Math.min(0.8, +L.rollw || 0.42));
+    return L;
+  }
+  let layout;
+  try { layout = normalize(JSON.parse(LS.get('v4-layout', 'null'))); } catch (e) { layout = normalize(null); }
+  let saved;
+  try { saved = JSON.parse(LS.get('v4-saved', '{}')) || {}; } catch (e) { saved = {}; }
+  let layoutName = LS.get('v4-layout-name', 'Everything');
+  const grid = $('grid'), store = $('store'), dropInd = $('drop-ind');
+  const keysB2 = $('keys-b');
+  function commit(changedByHand) {
+    if (changedByHand) { layoutName = ''; LS.set('v4-layout-name', ''); }
+    LS.set('v4-layout', JSON.stringify(layout));
+  }
+  function findPanel(id) {
+    for (let ri = 0; ri < layout.rows.length; ri++) {
+      const pi = layout.rows[ri].p.findIndex(x => x[0] === id);
+      if (pi >= 0) return [ri, pi];
+    }
+    return null;
+  }
+  let rowEls = []; // rowEls[layoutRowIndex] = [row elements] (more than one when a row wraps)
+
+  function renderLayout() {
+    const W = grid.clientWidth || window.innerWidth;
+    Object.values(PANELS).forEach(pid => store.appendChild($(pid)));
+    grid.innerHTML = '';
+    rowEls = [];
+    layout.rows.forEach((row, ri) => {
+      // Auto-adapt: if a row's panels can't sit side by side at a usable size, it wraps onto extra lines
+      const chunks = []; let cur = [], used = 0;
+      row.p.forEach((x) => {
+        const need = Math.min(MINW[x[0]], W);
+        if (cur.length && used + need + cur.length * 10 > W) { chunks.push(cur); cur = []; used = 0; }
+        cur.push(x); used += need;
+      });
+      if (cur.length) chunks.push(cur);
+      rowEls[ri] = [];
+      chunks.forEach((ch, ci) => {
+        if (grid.children.length) {
+          const d = document.createElement('div');
+          if (ci === 0) { d.className = 'hdiv'; d.dataset.r = ri; d.title = 'Drag to resize rows'; } else d.className = 'hgap';
+          grid.appendChild(d);
+        }
+        const rowEl = document.createElement('div');
+        rowEl.className = 'lrow';
+        rowEl.style.flex = `${row.h} 1 0`;
+        rowEl.style.minHeight = Math.max(...ch.map(x => MINH[x[0]])) + 'px';
+        ch.forEach((x, k) => {
+          if (k > 0) {
+            const v = document.createElement('div');
+            v.className = 'vdiv'; v.dataset.r = ri; v.dataset.a = row.p.indexOf(ch[k - 1]); v.dataset.b = row.p.indexOf(x);
+            v.title = 'Drag to resize';
+            rowEl.appendChild(v);
+          }
+          const el = $(PANELS[x[0]]);
+          el.style.flex = `${x[1]} 1 0`;
+          el.style.minWidth = Math.min(MINW[x[0]] * 0.8, W) + 'px';
+          rowEl.appendChild(el);
+        });
+        grid.appendChild(rowEl);
+        rowEls[ri].push(rowEl);
+      });
+    });
+    const keysOn = !!findPanel('keys');
+    rollEl.hidden = !(layout.roll && keysOn);
+    $('rsplit').hidden = rollEl.hidden;
+    rollEl.style.flex = `${layout.rollw} 1 0`;
+    pianoEl.style.flex = `${1 - layout.rollw} 1 0`;
+    renderLayoutMenu();
     requestAnimationFrame(() => { buildKeys(); renderAll(); });
   }
-  $('view-toggles').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; views[b.dataset.v] = views[b.dataset.v] ? 0 : 1; LS.set('v4-views', JSON.stringify(views)); applyViews(); });
-  document.querySelectorAll('#pop-views [data-preset]').forEach(b => b.addEventListener('click', () => { views = Object.assign({}, LAYOUTS[b.dataset.preset]); LS.set('v4-views', JSON.stringify(views)); applyViews(); }));
 
-  const stage = $('stage'), split = $('split');
-  function setInfoH(frac) { frac = Math.max(0.18, Math.min(0.75, frac)); stage.style.setProperty('--info-h', (frac * 100).toFixed(1) + '%'); return frac; }
-  let infoFrac = setInfoH(parseFloat(LS.get('v4-info', coarse ? '0.38' : '0.4')));
-  split.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); split.classList.add('drag');
-    try { split.setPointerCapture(e.pointerId); } catch (err) {}
-    const r = stage.getBoundingClientRect();
-    const mv = (ev) => { infoFrac = setInfoH((ev.clientY - r.top) / r.height); };
-    const up = () => { split.classList.remove('drag'); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); LS.set('v4-info', String(infoFrac)); renderAll(); };
-    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  function renderLayoutMenu() {
+    const shown = (k) => (k === 'roll' ? !!(layout.roll && findPanel('keys')) : !!findPanel(k));
+    $('view-toggles').innerHTML = Object.entries(NAMES).map(([k, v]) => `<button class="chipbtn${shown(k) ? ' on' : ''}" data-v="${k}">${v}</button>`).join('');
+    const items = Object.keys(BUILTIN).map(n => ({ n, user: false })).concat(Object.keys(saved).map(n => ({ n, user: true })));
+    $('layout-list').innerHTML = items.map(({ n, user }) => `<div class="lay"><button class="chipbtn${n === layoutName ? ' on' : ''}" data-lay="${encodeURIComponent(n)}" data-user="${user ? 1 : 0}">${user ? '★ ' : ''}${n.replace(/</g, '&lt;')}</button>${user ? `<button class="chipbtn del" data-del="${encodeURIComponent(n)}" title="Delete this layout">✕</button>` : ''}</div>`).join('');
+  }
+  $('layout-list').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) { const n = decodeURIComponent(del.dataset.del); delete saved[n]; LS.set('v4-saved', JSON.stringify(saved)); if (layoutName === n) layoutName = ''; renderLayoutMenu(); toast(`Deleted "${n}"`); return; }
+    const b = e.target.closest('[data-lay]'); if (!b) return;
+    const n = decodeURIComponent(b.dataset.lay);
+    const src = b.dataset.user === '1' ? saved[n] : BUILTIN[n];
+    if (!src) return;
+    layout = normalize(clone(src)); layoutName = n; LS.set('v4-layout-name', n); commit(false); renderLayout();
   });
+  $('save-layout').addEventListener('click', () => {
+    const n = (window.prompt('Name this layout', layoutName && !BUILTIN[layoutName] ? layoutName : 'My layout') || '').trim().slice(0, 30);
+    if (!n) return;
+    if (BUILTIN[n]) { toast('That name is used by a built-in layout'); return; }
+    saved[n] = clone(layout); LS.set('v4-saved', JSON.stringify(saved));
+    layoutName = n; LS.set('v4-layout-name', n); renderLayoutMenu(); toast(`Saved "${n}"`);
+  });
+  $('view-toggles').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    const k = b.dataset.v;
+    if (k === 'roll') {
+      layout.roll = layout.roll && findPanel('keys') ? 0 : 1;
+      if (layout.roll && !findPanel('keys')) layout.rows.push({ h: 1.2, p: [['keys', 1]] });
+    } else {
+      const at = findPanel(k);
+      if (at) {
+        if (layout.rows.reduce((n, r) => n + r.p.length, 0) <= 1) { toast('Keep at least one panel on screen'); return; }
+        layout.rows[at[0]].p.splice(at[1], 1);
+        layout.rows = layout.rows.filter(r => r.p.length);
+      } else if (k === 'keys') layout.rows.push({ h: 1.2, p: [['keys', 1]] });
+      else if (k === 'neck') {
+        const kr = findPanel('keys');
+        layout.rows.splice(kr ? kr[0] : layout.rows.length, 0, { h: 1, p: [['neck', 1]] });
+      } else {
+        const first = layout.rows.find(r => !r.p.some(x => x[0] === 'neck' || x[0] === 'keys'));
+        if (first) first.p.push([k, 1]); else layout.rows.unshift({ h: 1, p: [[k, 1]] });
+      }
+    }
+    commit(true); renderLayout();
+  });
+
+  // Resize: drag a gap between two panels (sideways) or two rows (up/down)
+  function sizeDrag(e, div) {
+    e.preventDefault();
+    div.classList.add('drag');
+    try { div.setPointerCapture(e.pointerId); } catch (err) {}
+    const vertical = div.classList.contains('hdiv');
+    const ri = +div.dataset.r;
+    let start = vertical ? e.clientY : e.clientX;
+    let elsA, elsB, sizeA, sizeB, wA, wB, setA, setB, minA, minB;
+    if (vertical) {
+      const a = ri - 1, b = ri;
+      elsA = rowEls[a]; elsB = rowEls[b];
+      sizeA = elsA.reduce((s, el) => s + el.getBoundingClientRect().height, 0);
+      sizeB = elsB.reduce((s, el) => s + el.getBoundingClientRect().height, 0);
+      wA = layout.rows[a].h; wB = layout.rows[b].h;
+      minA = elsA.reduce((s, el) => s + parseFloat(el.style.minHeight), 0); minB = elsB.reduce((s, el) => s + parseFloat(el.style.minHeight), 0);
+      setA = (w) => { layout.rows[a].h = w; elsA.forEach(el => el.style.flex = `${w} 1 0`); };
+      setB = (w) => { layout.rows[b].h = w; elsB.forEach(el => el.style.flex = `${w} 1 0`); };
+    } else {
+      const row = layout.rows[ri], ia = +div.dataset.a, ib = +div.dataset.b;
+      const pa = $(PANELS[row.p[ia][0]]), pb = $(PANELS[row.p[ib][0]]);
+      sizeA = pa.getBoundingClientRect().width; sizeB = pb.getBoundingClientRect().width;
+      wA = row.p[ia][1]; wB = row.p[ib][1];
+      minA = parseFloat(pa.style.minWidth); minB = parseFloat(pb.style.minWidth);
+      setA = (w) => { row.p[ia][1] = w; pa.style.flex = `${w} 1 0`; };
+      setB = (w) => { row.p[ib][1] = w; pb.style.flex = `${w} 1 0`; };
+    }
+    const total = sizeA + sizeB, wt = wA + wB;
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const d = (vertical ? ev.clientY : ev.clientX) - start;
+      const na = Math.max(minA, Math.min(total - minB, sizeA + d));
+      setA(wt * na / total); setB(wt * (total - na) / total);
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      div.classList.remove('drag');
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      commit(true); renderAll();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  grid.addEventListener('pointerdown', (e) => {
+    const div = e.target.closest('.vdiv, .hdiv');
+    if (div) { sizeDrag(e, div); return; }
+    const grab = e.target.closest('.grab');
+    if (grab) moveDrag(e, grab.closest('.panel'));
+  });
+  // Roll height inside the Keys panel
+  $('rsplit').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const sp = $('rsplit'); sp.classList.add('drag');
+    const r = keysB2.getBoundingClientRect();
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      layout.rollw = Math.max(0.12, Math.min(0.8, (ev.clientY - r.top) / r.height));
+      rollEl.style.flex = `${layout.rollw} 1 0`; pianoEl.style.flex = `${1 - layout.rollw} 1 0`;
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      sp.classList.remove('drag');
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      commit(true);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  });
+
+  // Move: drag a panel by its ⠿ onto another panel
+  function dropTarget(x, y, selfId) {
+    dropInd.style.display = 'none';
+    const under = document.elementFromPoint(x, y);
+    dropInd.style.display = '';
+    const p = under && under.closest('.panel');
+    if (!p || p.id === selfId || !grid.contains(p)) return null;
+    const id = Object.keys(PANELS).find(k => PANELS[k] === p.id);
+    const r = p.getBoundingClientRect();
+    const fy = (y - r.top) / r.height, fx = (x - r.left) / r.width;
+    let zone;
+    if (fy < 0.28) zone = 'above'; else if (fy > 0.72) zone = 'below'; else zone = fx < 0.5 ? 'left' : 'right';
+    const rowR = p.parentElement.getBoundingClientRect();
+    let box;
+    if (zone === 'left') box = { l: r.left, t: r.top, w: r.width / 2, h: r.height };
+    else if (zone === 'right') box = { l: r.left + r.width / 2, t: r.top, w: r.width / 2, h: r.height };
+    else if (zone === 'above') box = { l: rowR.left, t: rowR.top, w: rowR.width, h: Math.min(rowR.height * 0.35, 90) };
+    else box = { l: rowR.left, t: rowR.bottom - Math.min(rowR.height * 0.35, 90), w: rowR.width, h: Math.min(rowR.height * 0.35, 90) };
+    return { id, zone, box };
+  }
+  function applyMove(id, targetId, zone) {
+    const from = findPanel(id); if (!from || id === targetId) return;
+    const [entry] = layout.rows[from[0]].p.splice(from[1], 1);
+    layout.rows = layout.rows.filter(r => r.p.length);
+    const to = findPanel(targetId); if (!to) { layout.rows.push({ h: 1, p: [entry] }); return; }
+    const row = layout.rows[to[0]];
+    if (zone === 'left' || zone === 'right') {
+      entry[1] = row.p.reduce((s, x) => s + x[1], 0) / row.p.length;
+      row.p.splice(zone === 'left' ? to[1] : to[1] + 1, 0, entry);
+    } else {
+      const h = layout.rows.reduce((s, r) => s + r.h, 0) / layout.rows.length;
+      entry[1] = 1;
+      layout.rows.splice(zone === 'above' ? to[0] : to[0] + 1, 0, { h, p: [entry] });
+    }
+  }
+  function moveDrag(e, panel) {
+    e.preventDefault();
+    const selfId = panel.id;
+    const id = Object.keys(PANELS).find(k => PANELS[k] === selfId);
+    panel.classList.add('moving');
+    let target = null;
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      target = dropTarget(ev.clientX, ev.clientY, selfId);
+      if (target) {
+        Object.assign(dropInd.style, { display: 'block', left: target.box.l + 'px', top: target.box.t + 'px', width: target.box.w + 'px', height: target.box.h + 'px' });
+      } else dropInd.style.display = 'none';
+      const gr = grid.getBoundingClientRect();
+      if (ev.clientY < gr.top + 30) grid.scrollTop -= 10; else if (ev.clientY > gr.bottom - 30) grid.scrollTop += 10;
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      panel.classList.remove('moving'); dropInd.style.display = 'none';
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (target) { applyMove(id, target.id, target.zone); commit(true); renderLayout(); }
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+
   $('reset-layout').addEventListener('click', () => {
-    ['v4-views', 'v4-info', 'v4-oct'].forEach(k => LS.del(k));
-    views = Object.assign({}, LAYOUTS.all); infoFrac = setInfoH(coarse ? 0.38 : 0.4); kb.shift = 0;
-    applyViews(); toast('Layout reset');
+    ['v4-oct'].forEach(k => LS.del(k)); kb.shift = 0;
+    layout = normalize(clone(BUILTIN['Everything'])); layoutName = 'Everything'; LS.set('v4-layout-name', layoutName); commit(false);
+    renderLayout(); toast('Layout reset');
   });
-  // Re-fit everything whenever the screen or a panel changes size (rotation, split view, window resize)
+  // Re-fit when the screen changes (rotation, Split View, window resize)
+  let lastW = 0;
   const ro = new ResizeObserver(() => {
     clearTimeout(ro.t);
-    ro.t = setTimeout(() => { if (fitOctaves() !== kb.oct) buildKeys(); renderNeck(lastChord); }, 60);
+    ro.t = setTimeout(() => {
+      const w = grid.clientWidth;
+      if (Math.abs(w - lastW) > 40) { lastW = w; renderLayout(); return; }
+      if (fitOctaves() !== kb.oct) buildKeys();
+      renderNeck(lastChord);
+    }, 80);
   });
-  ro.observe(neckWrap); ro.observe(pianoEl);
+  ro.observe(grid); ro.observe(neckWrap); ro.observe(pianoEl);
 
   /* =========================================================
      MIDI: hardware + files
@@ -1535,11 +1771,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').classList.remove('open'); });
   if (!/\/next\//.test(location.pathname)) document.querySelector('[data-act="old"]').style.display = 'none';
 
-  window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get views() { return views; } };
+  window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get layout() { return layout; }, applyMove, renderLayout };
 
   renderKeyPicker();
   buildKeys();
-  applyViews();
+  renderLayout();
   refresh('init');
 });
 </script>
