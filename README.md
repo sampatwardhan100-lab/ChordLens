@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/chordlens-logo-on-dark.svg">
+    <img src="brand/chordlens-logo-on-light.svg" alt="ChordLens" width="360">
+  </picture>
+</p>
+
 # ChordLens
 
 **See any chord from every angle.** Play a MIDI keyboard, tap the on-screen piano, click the guitar neck or load a MIDI file, and ChordLens names the chord. It shows that chord on a fretboard, a grand staff, a guitar chord box and a falling-notes roll, all at once.
@@ -39,6 +46,7 @@ Audio Extract, recording takes, the auto-voicing engine (sidebar), keyboard spli
 
 ## Credits
 
+- Logo and app icon: `brand/` folder.
 - Piano samples: VSO2 (Versilian Studios Orchestra), CC0.
 - Acoustic guitar samples: University of Iowa Electronic Music Studios.
 - Both via [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) (MIT). Re-encoded to short mono MP3s for this app.
