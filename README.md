@@ -12,6 +12,7 @@ Move panels by their ⠿ handle, resize them by dragging the gaps, and save your
 
 - **Your layout:** every section (Chord, Chord box, Staff, Voicings, Neck, Fretboard map) can be dragged by its ⠿ handle, set to ⅓, ½, ⅔ or full width, and shown or hidden from **Views**. Your layout is remembered.
 - **Keys dock:** the keyboard and falling-notes roll stay fixed at the bottom, sized for fingers on iPad and iPhone, with octave arrows. Multi-touch chords never scroll or zoom the page.
+- **Play with your computer keyboard:** A S D F G H J K L ; ' are the white keys and W E T Y U O P the black keys (R and I stay empty). Z/X shift the octave, C/V set velocity, and Shift holds the sustain pedal. Works on a Mac or with a keyboard on the iPad. The letters show on the on-screen keys, and ⋯ → Keyboard shortcuts shows the full map.
 - **Chord detection** covers triads, 6ths, 7ths, 9ths, 11ths, 13ths, sus, altered and slash chords, with alternative readings.
 - **Key-aware spelling.** Flat keys spell with flats and sharp keys with sharps, on screen and on the staff.
 - **Roman numerals** in any major or minor key (ii7, V7, vii°, bIII and so on).

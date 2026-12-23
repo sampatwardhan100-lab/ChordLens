@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#09090b">
-<title>ChordLens v4.1</title>
+<title>ChordLens v4.2</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 <style>
   :root {
@@ -162,6 +162,21 @@
   .kb.on { background: var(--accent); box-shadow: none; }
   .kl { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 0.6rem; color: #71717a; pointer-events: none; }
   .kw.on .kl { color: #08080a; }
+  .kq { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 0.68rem; font-weight: 700; pointer-events: none; text-transform: uppercase; }
+  .kw .kq { bottom: 20px; color: #9ca3af; }
+  .kb .kq { bottom: 6px; color: #a1a1aa; font-size: 0.62rem; }
+  .kw.on .kq, .kb.on .kq { color: #08080a; }
+  .piano.noletters .kq { display: none; }
+  .kbd-map { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 4px 0 2px; }
+  .kbd-row { display: flex; gap: 5px; }
+  .kcap { width: 42px; height: 46px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--panel); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .kcap b { font-family: var(--mono); font-size: 0.9rem; }
+  .kcap span { font-size: 0.62rem; color: var(--accent); white-space: nowrap; }
+  .kcap.blk { background: #0f0f12; }
+  .kcap.none { opacity: 0.3; }
+  .kcap.fn span { color: var(--muted); }
+  .kbd-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 0.82rem; color: var(--muted); }
+  .kbd-list kbd { font-family: var(--mono); font-size: 0.78rem; color: var(--text); background: var(--panel); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 7px; white-space: nowrap; justify-self: start; }
 
   /* settings modal */
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 900; display: none; align-items: center; justify-content: center; }
@@ -262,7 +277,7 @@
     </div>
     <div class="panel" id="p-keys">
       <div class="ph"><span class="grab" title="Drag to move this panel">⠿</span><span class="t">Keys</span><span class="sub" id="oct-label">C3 – C6</span>
-        <span class="tools"><button class="mini" id="oct-down" title="Lower octave">◀ Oct</button><button class="mini" id="oct-up" title="Higher octave">Oct ▶</button></span></div>
+        <span class="tools"><button class="mini" id="kbd-letters" title="Show computer-keyboard letters on the keys (tap again for the shortcut list)">⌨ <span id="kbd-oct">C4</span></button><button class="mini" id="oct-down" title="Lower octave">◀ Oct</button><button class="mini" id="oct-up" title="Higher octave">Oct ▶</button></span></div>
       <div class="pb keys-b" id="keys-b">
         <div class="roll" id="roll"></div>
         <div class="rsplit" id="rsplit" title="Drag to resize the roll"></div>
@@ -303,10 +318,29 @@
   <button class="item" data-act="mid">↓ Current chord (MIDI)</button>
   <button class="item" data-act="capture" id="menu-capture">⏺ Record screen + sound</button>
   <hr>
+  <button class="item" data-act="keys-help">⌨ Keyboard shortcuts <span class="hint">play with your computer keys</span></button>
   <button class="item" data-act="settings">⚙ Settings</button>
   <button class="item" data-act="old">↩ Open previous version (3.2)</button>
 </div>
 
+<div class="modal" id="kbd-help">
+  <div class="box" style="width: 560px;">
+    <div style="display:flex; align-items:center;"><h3>Play with your computer keyboard</h3><button class="mini" id="kbd-help-close" style="margin-left:auto;">✕</button></div>
+    <p>Works with a Mac keyboard, or a Magic Keyboard or any Bluetooth keyboard on the iPad. The bottom row of letters plays the white keys, and the row above it plays the black keys, just like a piano. The letters also show on the on-screen keys (tap ⌨ on the Keys panel to hide them).</p>
+    <div class="kbd-map" id="kbd-map"></div>
+    <div class="kbd-list">
+      <kbd>A S D F G H J K L ; '</kbd><span>White keys: C D E F G A B C D E F</span>
+      <kbd>W E · T Y U · O P</kbd><span>Black keys: C♯ D♯ · F♯ G♯ A♯ · C♯ D♯ (R and I stay empty, as there's no black key there)</span>
+      <kbd>Z</kbd><span>Octave down</span>
+      <kbd>X</kbd><span>Octave up</span>
+      <kbd>C</kbd><span>Play softer (velocity down)</span>
+      <kbd>V</kbd><span>Play louder (velocity up)</span>
+      <kbd>Shift</kbd><span>Hold for sustain pedal</span>
+      <kbd>Space</kbd><span>Play / pause a loaded MIDI file</span>
+    </div>
+    <p id="kbd-state" style="color: var(--text);"></p>
+  </div>
+</div>
 <div class="modal" id="settings">
   <div class="box">
     <div style="display:flex; align-items:center;"><h3>Settings</h3><button class="mini" id="settings-close" style="margin-left:auto;">✕</button></div>
@@ -316,7 +350,7 @@
       <div class="row" style="display:flex; align-items:center; gap:8px; padding:8px 4px;"><label style="flex:1; color: var(--muted);">Custom accent</label><input type="color" id="accent-pick" value="#06b6d4"></div>
     </div>
     <div><button class="mini" id="reset-layout" style="width:100%; height:38px;">Reset layout and sizes</button></div>
-    <p><b style="color: var(--text);">ChordLens 4.1</b> (formerly FretHarmonix). Chord detection from MIDI, keys or guitar neck; key-aware spelling and Roman numerals; a voicing finder for any chord; recorded piano and guitar.</p>
+    <p><b style="color: var(--text);">ChordLens 4.2</b> (formerly FretHarmonix). Chord detection from MIDI, keys or guitar neck; key-aware spelling and Roman numerals; a voicing finder for any chord; recorded piano and guitar.</p>
     <p>Piano samples: VSO2 (CC0). Acoustic guitar: University of Iowa Electronic Music Studios, via tonejs-instruments (MIT). Audio engine: Tone.js.</p>
   </div>
 </div>
@@ -956,7 +990,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let h = '';
     for (let i = 0; i < kb.count; i++) {
       const n = start + i, pc = n % 12;
-      h += `<div class="${IS_BLACK[pc] ? 'kb' : 'kw'}" data-note="${n}">${pc === 0 ? `<span class="kl">C${n / 12 - 1}</span>` : ''}</div>`;
+      const q = qwertyLetter(n);
+      h += `<div class="${IS_BLACK[pc] ? 'kb' : 'kw'}" data-note="${n}">${q ? `<span class="kq">${q}</span>` : ''}${pc === 0 ? `<span class="kl">C${n / 12 - 1}</span>` : ''}</div>`;
     }
     pianoEl.innerHTML = h;
     $('oct-label').textContent = `C${start / 12 - 1} – C${(start + kb.count - 1) / 12 - 1}`;
@@ -998,6 +1033,86 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     requestAnimationFrame(tick);
   })(lastT);
+
+  /* ---------- Computer keyboard as a piano ---------- */
+  // Bottom letter row = white keys, row above = black keys (R and I have no black key)
+  const QWERTY = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
+  const QLABEL = { KeyA: 'A', KeyW: 'W', KeyS: 'S', KeyE: 'E', KeyD: 'D', KeyF: 'F', KeyT: 'T', KeyG: 'G', KeyY: 'Y', KeyH: 'H', KeyU: 'U', KeyJ: 'J', KeyK: 'K', KeyO: 'O', KeyL: 'L', KeyP: 'P', Semicolon: ';', Quote: "'" };
+  const qk = { base: Math.max(24, Math.min(96, parseInt(LS.get('v4-qbase', '60'), 10) || 60)), vel: 0.8, held: new Map(), shift: false, used: false };
+  function qwertyLetter(n) {
+    const off = n - qk.base;
+    const code = Object.keys(QWERTY).find(c => QWERTY[c] === off);
+    return code ? QLABEL[code] : '';
+  }
+  function showQwertyOct() { $('kbd-oct').textContent = 'C' + (qk.base / 12 - 1); }
+  function keepQwertyVisible() {
+    // Slide the on-screen keyboard so the computer-keyboard range is in view
+    for (let i = 0; i < 8; i++) {
+      if (qk.base < kb.start) kb.shift -= 1;
+      else if (qk.base + 12 > kb.start + kb.count - 1) kb.shift += 1;
+      else break;
+      buildKeys();
+    }
+    LS.set('v4-oct', String(kb.shift));
+  }
+  function setQwertyBase(b) {
+    qk.held.forEach(n => noteOff(n)); qk.held.clear();
+    qk.base = Math.max(24, Math.min(96, b)); LS.set('v4-qbase', String(qk.base));
+    showQwertyOct(); buildKeys(); keepQwertyVisible();
+    toast(`Computer keys: C${qk.base / 12 - 1} – F${qk.base / 12}`);
+  }
+  const typing = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || typing(document.activeElement)) return;
+    if (e.key === 'Shift') { if (!qk.shift) { qk.shift = true; pedal(true); } return; }
+    if (e.repeat) { if (QWERTY[e.code] !== undefined) e.preventDefault(); return; }
+    if (e.code === 'KeyZ') { e.preventDefault(); setQwertyBase(qk.base - 12); return; }
+    if (e.code === 'KeyX') { e.preventDefault(); setQwertyBase(qk.base + 12); return; }
+    if (e.code === 'KeyC' || e.code === 'KeyV') {
+      e.preventDefault();
+      qk.vel = Math.max(0.2, Math.min(1, Math.round((qk.vel + (e.code === 'KeyV' ? 0.1 : -0.1)) * 10) / 10));
+      toast(`Velocity ${Math.round(qk.vel * 127)}`); return;
+    }
+    const off = QWERTY[e.code];
+    if (off === undefined) return;
+    e.preventDefault();
+    const n = qk.base + off;
+    if (n > 108 || qk.held.has(e.code)) return;
+    if (!qk.used) { qk.used = true; keepQwertyVisible(); }
+    initAudio();
+    qk.held.set(e.code, n);
+    noteOn(n, qk.vel);
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift') { qk.shift = false; pedal(false); return; }
+    if (!qk.held.has(e.code)) return;
+    const n = qk.held.get(e.code); qk.held.delete(e.code);
+    if (![...qk.held.values()].includes(n)) noteOff(n);
+  });
+  window.addEventListener('blur', () => { qk.held.forEach(n => noteOff(n)); qk.held.clear(); if (qk.shift) { qk.shift = false; pedal(false); } });
+  let lettersOn = LS.get('v4-letters', coarse ? '0' : '1') === '1';
+  function applyLetters() { pianoEl.classList.toggle('noletters', !lettersOn); $('kbd-letters').classList.toggle('accent', lettersOn); }
+  $('kbd-letters').addEventListener('click', () => {
+    if (!lettersOn) { lettersOn = true; LS.set('v4-letters', '1'); applyLetters(); toast('Computer-keyboard letters shown on the keys'); }
+    else { lettersOn = false; LS.set('v4-letters', '0'); applyLetters(); }
+  });
+  function openKbdHelp() {
+    const cap = (code, white) => {
+      const off = QWERTY[code], n = qk.base + off;
+      const name = nn(n % 12) + (Math.floor(n / 12) - 1);
+      return `<div class="kcap${white ? '' : ' blk'}"><b>${QLABEL[code]}</b><span>${name}</span></div>`;
+    };
+    const blank = (l) => `<div class="kcap blk none"><b>${l}</b><span>–</span></div>`;
+    const fn = (l, s) => `<div class="kcap fn"><b>${l}</b><span>${s}</span></div>`;
+    const top = ['KeyW', 'KeyE', null, 'KeyT', 'KeyY', 'KeyU', 'I', 'KeyO', 'KeyP'].map(c => c === null ? blank('R') : c === 'I' ? blank('I') : cap(c, false)).join('');
+    const mid = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'].map(c => cap(c, true)).join('');
+    const bot = fn('Z', 'oct −') + fn('X', 'oct +') + fn('C', 'softer') + fn('V', 'louder');
+    $('kbd-map').innerHTML = `<div class="kbd-row" style="margin-left: 24px;">${top}</div><div class="kbd-row">${mid}</div><div class="kbd-row" style="margin-left: 34px;">${bot}</div>`;
+    $('kbd-state').textContent = `Right now: A plays C${qk.base / 12 - 1} · velocity ${Math.round(qk.vel * 127)}`;
+    $('kbd-help').classList.add('open');
+  }
+  $('kbd-help-close').addEventListener('click', () => $('kbd-help').classList.remove('open'));
+  $('kbd-help').addEventListener('click', (e) => { if (e.target.id === 'kbd-help') $('kbd-help').classList.remove('open'); });
 
   // Fingers on the keys: each pointer plays its own note; slides move between keys
   const ptr = new Map();
@@ -1765,14 +1880,17 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (a === 'png' || a === 'svg' || a === 'mid') exportChord(a);
     else if (a === 'capture') toggleCapture();
     else if (a === 'settings') $('settings').classList.add('open');
+    else if (a === 'keys-help') openKbdHelp();
     else if (a === 'old') location.href = /\/next\//.test(location.pathname) ? '../v3.2/' : 'v3.2/';
   });
   $('settings-close').addEventListener('click', () => $('settings').classList.remove('open'));
   $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').classList.remove('open'); });
 
-  window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get layout() { return layout; }, applyMove, renderLayout };
+  window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get layout() { return layout; }, qk, applyMove, renderLayout };
 
   renderKeyPicker();
+  showQwertyOct();
+  applyLetters();
   buildKeys();
   renderLayout();
   refresh('init');
