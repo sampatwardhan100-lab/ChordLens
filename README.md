@@ -11,6 +11,8 @@
 
 **Live app (v4):** https://sampatwardhan100-lab.github.io/ChordLens/
 
+**Version 5.0 (testing):** https://sampatwardhan100-lab.github.io/ChordLens/next/ adds Type a chord, History and progressions, transpose and capo helper, a scale overlay, smarter guitar shapes, Hold, left-handed mode, sharps/flats choice, a quick tour, and works offline.
+
 Move panels by their ⠿ handle, resize them by dragging the gaps, and save your own layouts under **Views**. The previous version 3.2 is kept at https://sampatwardhan100-lab.github.io/ChordLens/v3.2/
 
 ![ChordLens screenshot](screenshot.png)
