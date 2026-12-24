@@ -418,6 +418,13 @@
     <p id="kbd-state" style="color: var(--text);"></p>
   </div>
 </div>
+<div class="modal" id="ask">
+  <div class="box" style="width: 360px;">
+    <h3 id="ask-title">Name</h3>
+    <input id="ask-input" type="text" class="tb" style="width: 100%; height: 42px; font-size: 1rem;" autocomplete="off" spellcheck="false">
+    <div style="display:flex; gap:8px;"><button class="mini" id="ask-cancel" style="height:38px; padding: 0 16px; margin-left:auto;">Cancel</button><button class="mini accent" id="ask-ok" style="height:38px; padding: 0 18px;">Save</button></div>
+  </div>
+</div>
 <div class="modal" id="tour">
   <div class="box">
     <div style="display:flex; align-items:center; gap:10px;"><div id="tour-dots"></div><button class="mini" id="tour-skip" style="margin-left:auto;">Skip</button></div>
@@ -1550,6 +1557,19 @@ document.addEventListener('DOMContentLoaded', () => {
          SCALE OVERLAY, SETTINGS, TOUR, OFFLINE
   ========================================================= */
 
+  /* ---------- Small "name this" dialog ---------- */
+  function askName(title, def) {
+    return new Promise((resolve) => {
+      const m = $('ask'), inp = $('ask-input');
+      $('ask-title').textContent = title; inp.value = def || '';
+      m.classList.add('open'); setTimeout(() => { inp.focus(); inp.select(); }, 30);
+      const done = (v) => { m.classList.remove('open'); inp.onkeydown = null; $('ask-ok').onclick = null; $('ask-cancel').onclick = null; resolve(v); };
+      $('ask-ok').onclick = () => done(inp.value.trim());
+      $('ask-cancel').onclick = () => done('');
+      inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') done(inp.value.trim()); if (e.key === 'Escape') done(''); };
+    });
+  }
+
   /* ---------- Type a chord ---------- */
   const LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const SUFFIX_ALIASES = {
@@ -1696,9 +1716,9 @@ document.addEventListener('DOMContentLoaded', () => {
     step();
   });
   $('hist-clear').addEventListener('click', () => { stopProg(); history = []; histIdx = -1; progName = ''; saveHistory(); renderHistory(); });
-  $('hist-save').addEventListener('click', () => {
+  $('hist-save').addEventListener('click', async () => {
     if (!history.length) { toast('Nothing to save yet'); return; }
-    const n = (window.prompt('Name this progression', progName || 'My progression') || '').trim().slice(0, 40);
+    const n = ((await askName('Name this progression', progName || 'My progression')) || '').slice(0, 40);
     if (!n) return;
     progs[n] = clone(history); progName = n; LS.set('v5-progs', JSON.stringify(progs)); renderHistory(); toast(`Saved "${n}"`);
   });
@@ -1891,7 +1911,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const keys = await caches.keys();
       offlineStatus(keys.some(k => k.startsWith('chordlens-')) ? 'Works offline: ready ✓' : 'Preparing offline copy…');
     }).catch(() => offlineStatus('Offline copy not available in this browser'));
-  } else offlineStatus(/^file:/.test(location.protocol) ? 'Running from a file: already offline' : 'Offline copy not available in this browser');
+  } else offlineStatus(location.protocol === 'app:' ? 'Desktop app: everything is built in, works offline ✓' : /^file:/.test(location.protocol) ? 'Running from a file: already offline' : 'Offline copy not available in this browser');
 
   /* =========================================================
      LAYOUT: rows of panels you can move, resize, hide, save and recall
@@ -2009,8 +2029,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!src) return;
     layout = normalize(clone(src)); layoutName = n; LS.set('v4-layout-name', n); commit(false); renderLayout();
   });
-  $('save-layout').addEventListener('click', () => {
-    const n = (window.prompt('Name this layout', layoutName && !BUILTIN[layoutName] ? layoutName : 'My layout') || '').trim().slice(0, 30);
+  $('save-layout').addEventListener('click', async () => {
+    closePop();
+    const n = ((await askName('Name this layout', layoutName && !BUILTIN[layoutName] ? layoutName : 'My layout')) || '').slice(0, 30);
     if (!n) return;
     if (BUILTIN[n]) { toast('That name is used by a built-in layout'); return; }
     saved[n] = clone(layout); LS.set('v4-saved', JSON.stringify(saved));
@@ -2391,6 +2412,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('settings-close').addEventListener('click', () => $('settings').classList.remove('open'));
   $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').classList.remove('open'); });
 
+  // Desktop app: no 'previous version' page to open
+  if (location.protocol === 'app:') { const o = document.querySelector('[data-act="old"]'); if (o) o.style.display = 'none'; }
   window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get layout() { return layout; }, qk, parseChordName, showChord, get history() { return history; }, transposeAll, get latched() { return latched; }, setLatch, applyMove, renderLayout };
 
   renderKeyPicker();
