@@ -40,6 +40,10 @@ It's a single file: `index.html`. Open it in a browser or use the live link. Not
 
 Hardware MIDI needs a browser with Web MIDI (Chrome or Edge on desktop or Android). On iPhone and iPad, use the on-screen piano, the guitar neck or MIDI files.
 
+## Desktop app and DAW plugin
+- **Desktop app** for Mac and Windows: see [`desktop/`](desktop/).
+- **DAW plugin** (VST3, AU, AU MIDI FX for Logic, Standalone), with its own sound or MIDI out to any instrument: see [`plugin/`](plugin/).
+
 ## Coming soon
 
 Audio Extract, recording takes, the auto-voicing engine (sidebar), keyboard split and other tunings.

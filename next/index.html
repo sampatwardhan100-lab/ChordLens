@@ -465,7 +465,8 @@
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const LS = {
+  const HOST = window.CLHost || null; // set only inside the ChordLens plugin
+  const LS = HOST ? HOST.store : {
     get(k, d) { try { const v = localStorage.getItem('chordlens-' + k); return v !== null ? v : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('chordlens-' + k, v); } catch (e) {} },
     del(k) { try { localStorage.removeItem('chordlens-' + k); } catch (e) {} }
@@ -575,6 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('sound-status').textContent = sound.failed ? 'Synth sounds (recordings need the web address)' : (sound.pianoReady && sound.guitarReady ? 'Recorded piano + guitar ready' : 'Loading recorded sounds…');
   }
   function makeSampler(names, folder, release, key) {
+    if (HOST) { sound[key] = true; return HOST.instrument(folder); }
     try {
       return new Tone.Sampler({
         urls: sampleMap(names), baseUrl: SAMPLE_BASE + folder + '/', release,
@@ -590,6 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (String(e.reason && (e.reason.message || e.reason)).match(/samples\/|decode|buffer|fetch/i)) { sound.failed = true; setSoundStatus(); e.preventDefault(); }
   });
   const PATCHES = { grand: 'Grand Piano', guitar: 'Acoustic Guitar', ep: 'Electric Piano', organ: 'Organ', strings: 'Strings', piano: 'Digital Piano' };
+  if (HOST) Object.keys(PATCHES).forEach(k => { if (k !== 'grand' && k !== 'guitar') delete PATCHES[k]; });
   let patch = PATCHES[LS.get('v4-patch', 'grand')] ? LS.get('v4-patch', 'grand') : 'grand';
   function keysInstrument() {
     if (patch === 'grand') return sound.pianoReady ? grandPiano : synths.piano;
@@ -605,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('patches').addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     allInst().forEach(i => { try { i.releaseAll(); } catch (err) {} });
-    patch = b.dataset.p; LS.set('v4-patch', patch); renderPatches();
+    patch = b.dataset.p; LS.set('v4-patch', patch); renderPatches(); if (HOST) HOST.set('patch', patch);
   });
   renderPatches();
   $('vol').value = LS.get('v4-vol', '-8');
@@ -613,18 +616,19 @@ document.addEventListener('DOMContentLoaded', () => {
   $('verb').value = LS.get('v4-verb', '25');
   $('verb').addEventListener('input', (e) => { reverb.wet.value = parseFloat(e.target.value) / 100; LS.set('v4-verb', e.target.value); });
   $('mute').addEventListener('click', () => {
-    Tone.Destination.mute = !Tone.Destination.mute;
+    Tone.Destination.mute = !Tone.Destination.mute; if (HOST) HOST.set('mute', Tone.Destination.mute ? 1 : 0);
     $('mute').textContent = Tone.Destination.mute ? 'Unmute' : 'Mute';
     $('sound-icon').textContent = Tone.Destination.mute ? '🔇' : '🔊';
   });
   let audioStarted = false;
   async function initAudio() {
-    if (audioStarted) return;
+    if (audioStarted || HOST) return;
     audioStarted = true;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     try { await Tone.start(); } catch (e) { audioStarted = false; }
   }
   const midiToNote = (n) => Tone.Frequency(n, 'midi').toNote();
+  const tnow = () => (HOST ? performance.now() / 1000 : Tone.now());
 
   /* =========================================================
      THEORY (same engine as 3.2)
@@ -1090,12 +1094,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const items = []; for (let s = 0; s < 6; s++) if (frets[s] >= 0) items.push(gxOpen(s) + frets[s]);
     if (!items.length) return;
     const order = dir === 'down' ? items.slice().reverse() : items;
-    const inst = neckInstrument(), t0 = Tone.now() + 0.02;
+    const inst = neckInstrument(), t0 = tnow() + 0.02;
     order.forEach((m, i) => { try { inst.triggerAttackRelease(midiToNote(m), 2.6, t0 + i * 0.035, 0.85); } catch (e) {} });
   }
   function arp() {
     initAudio();
-    const inst = neckInstrument(), t0 = Tone.now() + 0.02; let i = 0;
+    const inst = neckInstrument(), t0 = tnow() + 0.02; let i = 0;
     for (let s = 5; s >= 0; s--) { if (frets[s] < 0) continue; try { inst.triggerAttackRelease(midiToNote(gxOpen(s) + frets[s]), 2.6, t0 + i * 0.16, 0.8); } catch (e) {} i++; }
   }
 
@@ -1615,7 +1619,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let typed = null; // { key: notes.join(','), name, rootPc, suffix, intervals, type }
   function playNotes(notes, dur) {
     initAudio();
-    const inst = keysInstrument(), t0 = Tone.now() + 0.02;
+    const inst = keysInstrument(), t0 = tnow() + 0.02;
     notes.forEach((n, i) => { try { inst.triggerAttackRelease(midiToNote(n), dur || 1.8, t0 + i * 0.012, 0.75); } catch (e) {} });
   }
   // Show a chord we know the name of (typed, recalled from history, transposed)
@@ -1704,7 +1708,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('hist-play').addEventListener('click', () => {
     if (histPlay) { stopProg(); return; }
     if (!history.length) { toast('Play or type a few chords first'); return; }
-    const bpm = 90, dur = 60 / bpm * 2;
+    const bpm = progBpm(), dur = 60 / bpm * 2;
     let i = 0;
     $('hist-play').textContent = '■ Stop';
     const step = () => {
@@ -1755,6 +1759,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (let i = 0; i < names.length; i += 4) lines.push('| ' + names.slice(i, i + 4).map(n => n.padEnd(7)).join(' | ') + ' |');
     return `${progName || 'ChordLens progression'}\nKey: ${keyLabel()}\n\n${lines.join('\n')}\n`;
   }
+  function progBpm() { return HOST && HOST.bpm > 20 ? HOST.bpm : 90; }
   function writeProgMidi(entries, bpm) {
     const ppq = 480, bar = ppq * 4, usPerQ = Math.round(60000000 / bpm);
     const vlq = (v) => { const out = [v & 0x7f]; while ((v >>= 7)) out.unshift((v & 0x7f) | 0x80); return out; };
@@ -1777,7 +1782,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try { await navigator.clipboard.writeText(progText()); toast('Chord chart copied'); }
       catch (err) { download(new Blob([progText()], { type: 'text/plain' }), base + '.txt'); toast('Saved as a text file instead'); }
     } else if (b.dataset.ex === 'txt') { download(new Blob([progText()], { type: 'text/plain' }), base + '.txt'); toast('Saved ' + base + '.txt'); }
-    else if (b.dataset.ex === 'mid') { download(new Blob([writeProgMidi(history, 90)], { type: 'audio/midi' }), base + '.mid'); toast('Saved ' + base + '.mid (one bar per chord, 90 BPM)'); }
+    else if (b.dataset.ex === 'mid') { download(new Blob([writeProgMidi(history, progBpm())], { type: 'audio/midi' }), base + '.mid'); toast('Saved ' + base + '.mid (one bar per chord, ' + Math.round(progBpm()) + ' BPM)'); }
   });
 
   /* ---------- Capo helper ---------- */
@@ -1904,14 +1909,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- Offline (service worker) ---------- */
   function offlineStatus(t) { const el = $('offline-status'); if (el) el.textContent = t; }
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  if (!HOST && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     const swUrl = /\/next\//.test(location.pathname) ? '../sw.js' : 'sw.js';
     const scope = /\/next\//.test(location.pathname) ? '../' : './';
     navigator.serviceWorker.register(swUrl, { scope }).then(() => navigator.serviceWorker.ready).then(async () => {
       const keys = await caches.keys();
       offlineStatus(keys.some(k => k.startsWith('chordlens-')) ? 'Works offline: ready ✓' : 'Preparing offline copy…');
     }).catch(() => offlineStatus('Offline copy not available in this browser'));
-  } else offlineStatus(location.protocol === 'app:' ? 'Desktop app: everything is built in, works offline ✓' : /^file:/.test(location.protocol) ? 'Running from a file: already offline' : 'Offline copy not available in this browser');
+  } else offlineStatus(HOST ? 'Plugin: everything is built in, works offline ✓' : location.protocol === 'app:' ? 'Desktop app: everything is built in, works offline ✓' : /^file:/.test(location.protocol) ? 'Running from a file: already offline' : 'Offline copy not available in this browser');
 
   /* =========================================================
      LAYOUT: rows of panels you can move, resize, hide, save and recall
@@ -2215,7 +2220,8 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (cmd === 8 || (cmd === 9 && d2 === 0)) noteOff(d1);
     else if (cmd === 11 && d1 === 64) pedal(d2 >= 64);
   }
-  if (navigator.requestMIDIAccess) {
+  if (HOST) { HOST.onMidi((m) => onMidi({ data: m })); $('midi-dot').classList.add('on'); }
+  else if (navigator.requestMIDIAccess) {
     navigator.requestMIDIAccess().then((access) => {
       const wire = () => {
         let any = false;
@@ -2307,7 +2313,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (player.pos >= player.song.duration + 0.4) { pause(); player.pos = 0; player.idx = 0; updateScrub(); return; }
     updateScrub(); requestAnimationFrame(tickPlayer);
   }
-  function play() { if (!player.song) { $('midi-file').click(); return; } initAudio(); if (player.playing) return; player.playing = true; player.last = performance.now(); updateScrub(); requestAnimationFrame(tickPlayer); }
+  function play() { if (!player.song) { pickMidi(); return; } initAudio(); if (player.playing) return; player.playing = true; player.last = performance.now(); updateScrub(); requestAnimationFrame(tickPlayer); }
   function pause() { player.playing = false; releaseAllPlayer(); updateScrub(); }
   function seek(sec) {
     if (!player.song) return;
@@ -2318,6 +2324,10 @@ document.addEventListener('DOMContentLoaded', () => {
     player.idx = i; chase.forEach(n => { noteOn(n, 0.6); player.sounding.add(n); });
     player.last = performance.now(); updateScrub();
   }
+  function pickMidi() {
+    if (!HOST) { $('midi-file').click(); return; }
+    HOST.openFile().then(f => { if (f) loadMidi(f); });
+  }
   async function loadMidi(file) {
     if (!file) return;
     try {
@@ -2326,7 +2336,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showTransport(true); toast(`Loaded "${player.name}" (${fmtTime(song.duration)})`); play();
     } catch (err) { toast(err.message || 'Could not read that file'); }
   }
-  $('btn-load').addEventListener('click', () => $('midi-file').click());
+  $('btn-load').addEventListener('click', () => pickMidi());
   $('midi-file').addEventListener('change', (e) => { loadMidi(e.target.files[0]); e.target.value = ''; });
   $('tp-play').addEventListener('click', () => (player.playing ? pause() : play()));
   $('tp-restart').addEventListener('click', () => seek(0));
@@ -2367,7 +2377,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
   const safeName = (s) => String(s).replace(/#/g, 'sharp').replace(/\//g, '_over_').replace(/[^A-Za-z0-9_-]+/g, '') || 'chord';
-  function download(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; a.style.display = 'none'; body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 500); }
+  function download(blob, name) { if (HOST) { HOST.saveFile(blob, name); return; } const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; a.style.display = 'none'; body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 500); }
   function exportChord(kind) {
     if (!lastChord || !lastNotes.length) { toast('Play or set a chord first'); return; }
     const base = 'ChordLens_' + safeName(lastChord.name);
@@ -2379,9 +2389,14 @@ document.addEventListener('DOMContentLoaded', () => {
     img.onload = () => { const cv = document.createElement('canvas'); cv.width = out.W * 2; cv.height = out.H * 2; const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(b => { download(b, base + '.png'); toast('Saved ' + base + '.png'); }, 'image/png'); };
     img.src = u;
   }
+  if (HOST) HOST.expose({
+    chordMidi: () => (lastChord && lastNotes.length ? { bytes: writeChordMidi(lastNotes), name: 'ChordLens_' + safeName(lastChord.name) + '.mid' } : null),
+    progMidi: () => (history.length ? { bytes: writeProgMidi(history, progBpm()), name: 'ChordLens_' + safeName(progName || 'progression') + '.mid' } : null),
+    toast
+  });
   let rec = null, recChunks = [], recStream = null, recDest = null;
   const canCapture = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
-  if (!canCapture) $('menu-capture').style.display = 'none';
+  if (!canCapture || HOST) $('menu-capture').style.display = 'none';
   async function toggleCapture() {
     if (rec && rec.state === 'recording') { rec.stop(); recStream && recStream.getTracks().forEach(t => t.stop()); $('menu-capture').textContent = '⏺ Record screen + sound'; return; }
     try {
@@ -2400,7 +2415,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('pop-menu').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return; closePop();
     const a = b.dataset.act;
-    if (a === 'load') $('midi-file').click();
+    if (a === 'load') pickMidi();
     else if (a === 'png' || a === 'svg' || a === 'mid') exportChord(a);
     else if (a === 'capture') toggleCapture();
     else if (a === 'settings') $('settings').classList.add('open');
@@ -2413,7 +2428,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').classList.remove('open'); });
 
   // Desktop app: no 'previous version' page to open
-  if (location.protocol === 'app:') { const o = document.querySelector('[data-act="old"]'); if (o) o.style.display = 'none'; }
+  if (location.protocol === 'app:' || HOST) { const o = document.querySelector('[data-act="old"]'); if (o) o.style.display = 'none'; }
   window.ChordLens = { detectChord, romanOf, findVoicings, noteOn, noteOff, setShape, state, kb, player, parseMidi, sound, get frets() { return frets; }, get neckN() { return neckN; }, get layout() { return layout; }, qk, parseChordName, showChord, get history() { return history; }, transposeAll, get latched() { return latched; }, setLatch, applyMove, renderLayout };
 
   renderKeyPicker();
