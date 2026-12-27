@@ -9,7 +9,7 @@ part() { # id  source  install-dir
   local id="$1" src="$2" dest="$3" r="$W/root-$1"
   mkdir -p "$r"; cp -R "$src" "$r/"
   pkgbuild --analyze --root "$r" "$W/$id.plist"
-  /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$W/$id.plist"
+  /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$W/$id.plist" 2>/dev/null || true
   pkgbuild --root "$r" --component-plist "$W/$id.plist" --scripts "$W/scripts" \
     --identifier "com.sameerpatwardhan.chordlens.$id" --version "$V" --install-location "$dest" "$W/pkgs/$id.pkg"
 }
