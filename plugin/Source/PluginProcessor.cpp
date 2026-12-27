@@ -45,10 +45,10 @@ void ChordLensProcessor::loadSamples()
     std::vector<Zone> pianoZones, guitarZones;
 
     static const char* names[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-    auto noteNumber = [] (String n) // "Ds4" -> 63
+    auto noteNumber = [] (String n) -> int // "Ds4" -> 63
     {
         n = n.replace ("s", "#");
-        auto octave = n.getLastCharacter() - '0';
+        const int octave = (int) n.getLastCharacter() - (int) '0';
         auto name = n.dropLastCharacters (1);
         for (int i = 0; i < 12; ++i)
             if (name == names[i]) return (octave + 1) * 12 + i;
