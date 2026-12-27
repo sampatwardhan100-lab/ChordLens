@@ -35,28 +35,16 @@ jobs:
           done
           lipo -info "out/root/Library/Audio/Plug-Ins/VST3/ChordLens.vst3/Contents/MacOS/ChordLens"
 
-      - name: Make the installer (.pkg)
-        working-directory: plugin/out
+      - name: Make the installer (.pkg wizard with tick boxes)
+        working-directory: plugin
         run: |
-          mkdir -p scripts
-          cat > scripts/postinstall <<'EOS'
-          #!/bin/sh
-          xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/ChordLens.vst3" "/Library/Audio/Plug-Ins/Components/ChordLens.component" "/Library/Audio/Plug-Ins/Components/ChordLens MIDI.component" "/Applications/ChordLens.app" 2>/dev/null
-          killall -9 AudioComponentRegistrar 2>/dev/null
-          exit 0
-          EOS
-          chmod +x scripts/postinstall
-          pkgbuild --analyze --root root comp.plist
-          for i in $(seq 0 10); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist 2>/dev/null || true; done
-          pkgbuild --root root --component-plist comp.plist --scripts scripts --identifier com.sameerpatwardhan.chordlens.plugin --version "$V" --install-location / "ChordLens-Plugin-$V-Mac.pkg"
-          mkdir -p "dl/ChordLens Plugin $V for Mac"
-          cp "ChordLens-Plugin-$V-Mac.pkg" "dl/ChordLens Plugin $V for Mac/"
-          cp ../packaging/README-mac.txt "dl/ChordLens Plugin $V for Mac/Read me first.txt"
-          ls -la dl/*
+          bash packaging/mac/build_pkg.sh "$V" out/root "out/dl/ChordLens Installer $V for Mac"
+          cp packaging/README-mac.txt "out/dl/ChordLens Installer $V for Mac/Read me first.txt"
+          ls -la out/dl/*
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ChordLens-Plugin-Mac
+          name: ChordLens-Installer-Mac
           path: plugin/out/dl
 
       - name: Check it the way Logic does (auval) and load test
@@ -113,12 +101,11 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & $iscc "/DCLVer=$V" "/DCLSrc=$PWD\out\files" /O"$PWD\out\dl" packaging\windows.iss
           Copy-Item packaging\README-windows.txt "out\dl\Read me first.txt"
-          Compress-Archive -Path out\files\* -DestinationPath "out\dl\ChordLens-Plugin-$V-Windows-files.zip"
           Get-ChildItem out\dl
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ChordLens-Plugin-Windows
+          name: ChordLens-Installer-Windows
           path: plugin/out/dl
 
       - name: Load test and pluginval

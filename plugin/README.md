@@ -26,7 +26,7 @@ recorded piano or guitar, or sends the chords out as MIDI to any other instrumen
 - `resources/samples/`: piano (VSO2, CC0) and guitar (University of Iowa via tonejs-instruments, MIT) as mono Ogg.
 - `tests/HostTest.cpp`: loads the built VST3 like a DAW and checks own sound, MIDI out, both, clipping and saved state.
 
-Builds run on GitHub: **Actions → Plugin (VST3, AU, Standalone) → Run workflow**. The Mac `.pkg` and the Windows setup `.exe` appear under **Artifacts**.
+Builds run on GitHub: **Actions → Plugin (VST3, AU, Standalone) → Run workflow**. The Mac installer (`.pkg` wizard) and the Windows installer (`.exe` wizard) appear under **Artifacts**. Both let you choose Standalone, VST3 and AU parts.
 
 Local build: `cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build` (JUCE 8.0.12 is downloaded automatically).
 

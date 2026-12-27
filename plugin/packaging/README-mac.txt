@@ -2,11 +2,12 @@ ChordLens Plugin for Mac (Apple Silicon and Intel)
 ==================================================
 
 INSTALL
-1. Double-click the .pkg file.
+1. Double-click ChordLens-Installer-...-Mac.pkg.
    If macOS says it "can't be opened" (it isn't paid-signed with Apple):
    open System Settings > Privacy & Security, scroll down, click "Open Anyway",
    then open the .pkg again.
-2. Click through the installer. It puts:
+2. Click through the installer. To install only some parts, click "Customize" on the
+   Installation Type step and untick what you don't want. The parts are:
    - ChordLens.component        (AU, for Logic Pro, GarageBand, Ableton, Reaper...)
    - ChordLens MIDI.component   (AU MIDI FX, for Logic Pro)
    - ChordLens.vst3             (VST3, for Ableton, Cubase, FL Studio, Reaper...)

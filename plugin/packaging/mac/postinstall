@@ -1,0 +1,7 @@
+#!/bin/sh
+# Clear the "downloaded from the internet" tag and let macOS rescan Audio Units
+for p in "/Applications/ChordLens.app" "/Library/Audio/Plug-Ins/VST3/ChordLens.vst3" "/Library/Audio/Plug-Ins/Components/ChordLens.component" "/Library/Audio/Plug-Ins/Components/ChordLens MIDI.component"; do
+  [ -e "$p" ] && xattr -dr com.apple.quarantine "$p" 2>/dev/null
+done
+killall -9 AudioComponentRegistrar 2>/dev/null
+exit 0

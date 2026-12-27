@@ -2,16 +2,14 @@ ChordLens Plugin for Windows (64-bit, Windows 10 and 11)
 =======================================================
 
 INSTALL
-1. Run ChordLens-Plugin-...-Windows-Setup.exe.
+1. Run ChordLens-Installer-...-Windows.exe and click through the wizard.
    If a blue "Windows protected your PC" box appears (it isn't paid-signed):
    click "More info", then "Run anyway".
-2. It installs:
-   - ChordLens.vst3 into C:\Program Files\Common Files\VST3 (found by every VST3 DAW)
-   - the ChordLens app (Standalone), in the Start menu
+2. "Everything" installs both parts; "Choose what to install" lets you tick them:
+   - ChordLens app (Standalone), in the Start menu
+   - VST3 plug-in, into C:\Program Files\Common Files\VST3 (found by every VST3 DAW)
 3. Restart your DAW, or rescan plug-ins.
-
-No installer wanted? The "files" zip has the same two items: copy ChordLens.vst3 to
-C:\Program Files\Common Files\VST3 yourself.
+To remove it: Windows Settings > Apps > ChordLens Plugin > Uninstall.
 
 USING IT
 - Own sound: load ChordLens as an instrument on a MIDI/instrument track. Play or

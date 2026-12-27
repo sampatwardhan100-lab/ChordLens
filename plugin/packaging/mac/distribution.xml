@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>ChordLens Plugin</title>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <conclusion file="done.html" mime-type="text/html"/>
+  <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+  <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
+  <choices-outline>
+    <line choice="app"/>
+    <line choice="vst3"/>
+    <line choice="au"/>
+    <line choice="aumidi"/>
+  </choices-outline>
+  <choice id="app" title="ChordLens app (Standalone)" description="The ChordLens app on its own, in Applications. Works with a MIDI keyboard, no DAW needed.">
+    <pkg-ref id="com.sameerpatwardhan.chordlens.app"/>
+  </choice>
+  <choice id="vst3" title="VST3 plug-in" description="For Ableton Live, Cubase, FL Studio, Reaper, Studio One, Bitwig and other VST3 DAWs.">
+    <pkg-ref id="com.sameerpatwardhan.chordlens.vst3"/>
+  </choice>
+  <choice id="au" title="Audio Unit (AU) instrument" description="For Logic Pro, GarageBand, MainStage and other AU hosts.">
+    <pkg-ref id="com.sameerpatwardhan.chordlens.au"/>
+  </choice>
+  <choice id="aumidi" title="Audio Unit MIDI FX (for Logic Pro)" description="ChordLens MIDI: goes in Logic's MIDI FX slot and plays any instrument on that track with ChordLens's chords.">
+    <pkg-ref id="com.sameerpatwardhan.chordlens.aumidi"/>
+  </choice>
+  <pkg-ref id="com.sameerpatwardhan.chordlens.app" version="@V@">app.pkg</pkg-ref>
+  <pkg-ref id="com.sameerpatwardhan.chordlens.vst3" version="@V@">vst3.pkg</pkg-ref>
+  <pkg-ref id="com.sameerpatwardhan.chordlens.au" version="@V@">au.pkg</pkg-ref>
+  <pkg-ref id="com.sameerpatwardhan.chordlens.aumidi" version="@V@">aumidi.pkg</pkg-ref>
+</installer-gui-script>

@@ -8,8 +8,10 @@ AppPublisher=Sameer Patwardhan
 AppPublisherURL=https://sampatwardhan100-lab.github.io/ChordLens/
 DefaultDirName={autopf}\ChordLens
 DisableProgramGroupPage=yes
+DisableWelcomePage=no
+InfoAfterFile=README-windows.txt
 DisableDirPage=yes
-OutputBaseFilename=ChordLens-Plugin-{#CLVer}-Windows-Setup
+OutputBaseFilename=ChordLens-Installer-{#CLVer}-Windows
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
@@ -19,19 +21,27 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 
+[Types]
+Name: "full"; Description: "Everything (recommended)"
+Name: "custom"; Description: "Choose what to install"; Flags: iscustom
+
+[Components]
+Name: "app"; Description: "ChordLens app (Standalone)"; Types: full custom
+Name: "vst3"; Description: "VST3 plug-in (Ableton, Cubase, FL Studio, Reaper, Studio One...)"; Types: full custom
+
 [Tasks]
-Name: "desktopicon"; Description: "Desktop shortcut for the ChordLens app"; Flags: unchecked
+Name: "desktopicon"; Description: "Desktop shortcut for the ChordLens app"; Components: app; Flags: unchecked
 
 [Files]
-Source: "{#CLSrc}\ChordLens.vst3\*"; DestDir: "{commoncf64}\VST3\ChordLens.vst3"; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "{#CLSrc}\ChordLens.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CLSrc}\ChordLens.vst3\*"; DestDir: "{commoncf64}\VST3\ChordLens.vst3"; Components: vst3; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#CLSrc}\ChordLens.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\ChordLens"; Filename: "{app}\ChordLens.exe"
+Name: "{autoprograms}\ChordLens"; Filename: "{app}\ChordLens.exe"; Components: app
 Name: "{autodesktop}\ChordLens"; Filename: "{app}\ChordLens.exe"; Tasks: desktopicon
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commoncf64}\VST3\ChordLens.vst3"
 
 [Run]
-Filename: "{app}\ChordLens.exe"; Description: "Open the ChordLens app now"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\ChordLens.exe"; Description: "Open the ChordLens app now"; Components: app; Flags: nowait postinstall skipifsilent unchecked
