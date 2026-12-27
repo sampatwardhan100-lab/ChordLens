@@ -111,7 +111,7 @@ jobs:
           Copy-Item "$A\Standalone\ChordLens.exe" out\files\
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
-          & $iscc /DVer=$V /DSrc="$PWD\out\files" /O"$PWD\out\dl" packaging\windows.iss
+          & $iscc "/DCLVer=$V" "/DCLSrc=$PWD\out\files" /O"$PWD\out\dl" packaging\windows.iss
           Copy-Item packaging\README-windows.txt "out\dl\Read me first.txt"
           Compress-Archive -Path out\files\* -DestinationPath "out\dl\ChordLens-Plugin-$V-Windows-files.zip"
           Get-ChildItem out\dl

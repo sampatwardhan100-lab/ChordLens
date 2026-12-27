@@ -1,15 +1,15 @@
 ; ChordLens plugin installer for Windows (built by GitHub with Inno Setup)
-; ISCC /DVer=1.0.0 /DSrc=path\to\files windows.iss
+; ISCC /DCLVer=1.0.0 /DCLSrc=path\to\files windows.iss
 [Setup]
 AppId={{8C1F3B52-6B0E-4D63-9E0F-3C2B7A9C1D44}
 AppName=ChordLens Plugin
-AppVersion={#Ver}
+AppVersion={#CLVer}
 AppPublisher=Sameer Patwardhan
 AppPublisherURL=https://sampatwardhan100-lab.github.io/ChordLens/
 DefaultDirName={autopf}\ChordLens
 DisableProgramGroupPage=yes
 DisableDirPage=yes
-OutputBaseFilename=ChordLens-Plugin-{#Ver}-Windows-Setup
+OutputBaseFilename=ChordLens-Plugin-{#CLVer}-Windows-Setup
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
@@ -23,8 +23,8 @@ WizardStyle=modern
 Name: "desktopicon"; Description: "Desktop shortcut for the ChordLens app"; Flags: unchecked
 
 [Files]
-Source: "{#Src}\ChordLens.vst3\*"; DestDir: "{commoncf64}\VST3\ChordLens.vst3"; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "{#Src}\ChordLens.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CLSrc}\ChordLens.vst3\*"; DestDir: "{commoncf64}\VST3\ChordLens.vst3"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#CLSrc}\ChordLens.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\ChordLens"; Filename: "{app}\ChordLens.exe"
