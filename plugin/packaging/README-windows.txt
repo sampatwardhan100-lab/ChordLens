@@ -9,7 +9,14 @@ INSTALL
    - ChordLens app (Standalone), in the Start menu
    - VST3 plug-in, into C:\Program Files\Common Files\VST3 (found by every VST3 DAW)
 3. Restart your DAW, or rescan plug-ins.
-To remove it: Windows Settings > Apps > ChordLens Plugin > Uninstall.
+
+UPDATING
+Just run the newer installer. It replaces the old version in the same places.
+
+UNINSTALLING
+Start menu > Uninstall ChordLens, or Windows Settings > Apps > ChordLens Plugin >
+Uninstall. It removes the app and the VST3, and asks whether to remove your
+settings too. Chords saved in your DAW projects stay.
 
 USING IT
 - Own sound: load ChordLens as an instrument on a MIDI track. Play or record MIDI on

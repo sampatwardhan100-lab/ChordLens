@@ -1,0 +1,15 @@
+#!/bin/sh
+# Remove any earlier ChordLens plug-in install first, so an update replaces it cleanly
+# (also clears copies a past update may have put in the user's own plug-ins folder).
+U=$(stat -f%Su /dev/console 2>/dev/null); H=$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | awk '{print $2}')
+for base in "/Library/Audio/Plug-Ins" "$H/Library/Audio/Plug-Ins"; do
+  [ -n "$base" ] || continue
+  rm -rf "$base/VST3/ChordLens.vst3" "$base/Components/ChordLens.component" "$base/Components/ChordLens MIDI.component"
+done
+# The standalone app: only remove our own (not another app that happens to be called ChordLens)
+for app in "/Applications/ChordLens.app" "$H/Applications/ChordLens.app"; do
+  if [ -d "$app" ] && /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist" 2>/dev/null | grep -q "^com.sameerpatwardhan.chordlens"; then
+    rm -rf "$app"
+  fi
+done
+exit 0

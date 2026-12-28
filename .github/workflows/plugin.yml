@@ -59,6 +59,36 @@ jobs:
           auval -v aumi Clmf Smpt | tail -12
           ./build/HostTest_artefacts/Release/HostTest out/root/Library/Audio/Plug-Ins/VST3/ChordLens.vst3
 
+      - name: Test install, update and uninstall
+        continue-on-error: true
+        working-directory: plugin
+        run: |
+          set +e
+          PKG="out/dl/ChordLens Installer $V for Mac/ChordLens-Installer-$V-Mac.pkg"
+          ok=1; check() { if eval "$1"; then echo "PASS $2"; else echo "FAIL $2"; ok=0; fi; }
+          ver() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1/Contents/Info.plist" 2>/dev/null; }
+          # a stray older copy in the user's own plug-ins folder, like a past update could leave
+          mkdir -p ~/Library/Audio/Plug-Ins/VST3 && cp -R out/root/Library/Audio/Plug-Ins/VST3/ChordLens.vst3 ~/Library/Audio/Plug-Ins/VST3/
+          sudo installer -pkg "$PKG" -target / | tail -2
+          check '[ "$(ver /Library/Audio/Plug-Ins/VST3/ChordLens.vst3)" = "$V" ]' "VST3 $V installed"
+          check '[ "$(ver /Library/Audio/Plug-Ins/Components/ChordLens.component)" = "$V" ]' "AU installed"
+          check '[ -d "/Library/Audio/Plug-Ins/Components/ChordLens MIDI.component" ]' "AU MIDI FX installed"
+          check '[ "$(ver /Applications/ChordLens.app)" = "$V" ]' "app installed"
+          check '[ -d "/Applications/ChordLens Uninstaller.app" ]' "uninstaller installed"
+          check '[ ! -e ~/Library/Audio/Plug-Ins/VST3/ChordLens.vst3 ]' "stray older copy removed"
+          # update over itself: still exactly one of each
+          sudo installer -pkg "$PKG" -target / | tail -1
+          n=$(sudo find /Library /Applications /Users -maxdepth 7 \( -name "ChordLens.vst3" -o -name "ChordLens.component" -o -name "ChordLens MIDI.component" \) -not -path "*/plugin/*" 2>/dev/null | tee /dev/stderr | wc -l | tr -d ' ')
+          check '[ "$n" = "3" ]' "after updating, exactly one VST3, one AU, one AU MIDI FX ($n found)"
+          # uninstall (the same commands the Uninstaller app runs)
+          HOMEQ="$HOME/"
+          sudo sh -c "for base in /Library/Audio/Plug-Ins '$HOMEQ''Library/Audio/Plug-Ins'; do rm -rf \"\$base/VST3/ChordLens.vst3\" \"\$base/Components/ChordLens.component\" \"\$base/Components/ChordLens MIDI.component\"; done; for app in /Applications/ChordLens.app; do if [ -d \"\$app\" ] && /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' \"\$app/Contents/Info.plist\" | grep -q '^com.sameerpatwardhan.chordlens'; then rm -rf \"\$app\"; fi; done; for id in \$(pkgutil --pkgs | grep '^com.sameerpatwardhan.chordlens'); do pkgutil --forget \$id >/dev/null; done"
+          sudo rm -rf "/Applications/ChordLens Uninstaller.app"
+          check '[ ! -e /Library/Audio/Plug-Ins/VST3/ChordLens.vst3 ] && [ ! -e /Library/Audio/Plug-Ins/Components/ChordLens.component ] && [ ! -e /Applications/ChordLens.app ]' "uninstall removes everything"
+          check '[ -z "$(pkgutil --pkgs | grep chordlens)" ]' "uninstall clears the install records"
+          osacompile -o /tmp/u.app packaging/mac/uninstall.applescript && echo "PASS uninstaller script compiles"
+          [ $ok = 1 ] && echo "INSTALL TESTS PASSED" || echo "INSTALL TESTS FAILED"
+
       - name: pluginval
         continue-on-error: true
         working-directory: plugin
@@ -107,6 +137,30 @@ jobs:
         with:
           name: ChordLens-Installer-Windows
           path: plugin/out/dl
+
+      - name: Test install, update and uninstall
+        continue-on-error: true
+        working-directory: plugin
+        shell: pwsh
+        run: |
+          $V = (Get-Content VERSION).Trim()
+          $setup = "out\dl\ChordLens-Installer-$V-Windows.exe"
+          $vst = "$env:CommonProgramFiles\VST3\ChordLens.vst3"
+          $ok = $true
+          function Check($cond, $what) { if ($cond) { "PASS $what" } else { "FAIL $what"; $script:ok = $false } }
+          Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Check (Test-Path "$vst\Contents\x86_64-win\ChordLens.vst3") "VST3 installed"
+          Check (Test-Path "$env:ProgramFiles\ChordLens\ChordLens.exe") "app installed"
+          New-Item -ItemType File -Force -Path "$vst\Contents\old-leftover.txt" | Out-Null
+          Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Check (-not (Test-Path "$vst\Contents\old-leftover.txt")) "update replaces the old plug-in completely"
+          $entries = @(Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object { $_.DisplayName -like 'ChordLens*' })
+          Check ($entries.Count -eq 1) "one entry in Settings > Apps after updating ($($entries.Count))"
+          Start-Process "$env:ProgramFiles\ChordLens\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep -Seconds 3
+          Check (-not (Test-Path $vst)) "uninstall removes the VST3"
+          Check (-not (Test-Path "$env:ProgramFiles\ChordLens")) "uninstall removes the app folder"
+          if ($ok) { "INSTALL TESTS PASSED" } else { "INSTALL TESTS FAILED" }
 
       - name: Load test and pluginval
         continue-on-error: true

@@ -12,7 +12,17 @@ INSTALL
    - ChordLens MIDI.component   (AU MIDI FX, for Logic Pro)
    - ChordLens.vst3             (VST3, for Ableton, Cubase, FL Studio, Reaper...)
    - ChordLens.app              (Standalone, in Applications)
+   - ChordLens Uninstaller.app  (in Applications)
 3. Restart your DAW, or rescan plug-ins.
+
+UPDATING
+Just run the newer installer. It removes the old version first and puts the new one
+in the same places, so there are never two copies.
+
+UNINSTALLING
+Open "ChordLens Uninstaller" in Applications (it's also in this download as
+ChordLens Uninstaller.zip). It removes the app, the VST3 and both AUs, and asks
+whether to remove your settings too. Chords saved in your DAW projects stay.
 
 USING IT
 - Own sound: load ChordLens as an instrument on a MIDI track. Play or record MIDI on

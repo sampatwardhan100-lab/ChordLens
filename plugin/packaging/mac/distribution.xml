@@ -6,11 +6,16 @@
   <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
   <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
   <choices-outline>
+    <line choice="cleanup"/>
     <line choice="app"/>
     <line choice="vst3"/>
     <line choice="au"/>
     <line choice="aumidi"/>
+    <line choice="uninst"/>
   </choices-outline>
+  <choice id="cleanup" title="Remove the previous version" description="Removes any earlier ChordLens install first, so updating never leaves extra copies." enabled="false" visible="false" start_selected="true">
+    <pkg-ref id="com.sameerpatwardhan.chordlens.cleanup"/>
+  </choice>
   <choice id="app" title="ChordLens app (Standalone)" description="The ChordLens app on its own, in Applications. Works with a MIDI keyboard, no DAW needed.">
     <pkg-ref id="com.sameerpatwardhan.chordlens.app"/>
   </choice>
@@ -23,6 +28,11 @@
   <choice id="aumidi" title="Audio Unit MIDI FX (for Logic Pro)" description="ChordLens MIDI: goes in Logic's MIDI FX slot and plays any instrument on that track with ChordLens's chords.">
     <pkg-ref id="com.sameerpatwardhan.chordlens.aumidi"/>
   </choice>
+  <choice id="uninst" title="ChordLens Uninstaller" description="An app in Applications that removes ChordLens cleanly whenever you want.">
+    <pkg-ref id="com.sameerpatwardhan.chordlens.uninst"/>
+  </choice>
+  <pkg-ref id="com.sameerpatwardhan.chordlens.cleanup" version="@V@" onConclusion="none">cleanup.pkg</pkg-ref>
+  <pkg-ref id="com.sameerpatwardhan.chordlens.uninst" version="@V@">uninst.pkg</pkg-ref>
   <pkg-ref id="com.sameerpatwardhan.chordlens.app" version="@V@">app.pkg</pkg-ref>
   <pkg-ref id="com.sameerpatwardhan.chordlens.vst3" version="@V@">vst3.pkg</pkg-ref>
   <pkg-ref id="com.sameerpatwardhan.chordlens.au" version="@V@">au.pkg</pkg-ref>
