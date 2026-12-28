@@ -4,10 +4,14 @@ name: Plugin (VST3, AU, Standalone)
 # The Mac and Windows downloads appear under Artifacts at the bottom of the run page.
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: "Mac to build on (macos-15-intel is usually free; macos-latest is Apple Silicon)"
+        default: macos-15-intel
 
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac_runner || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
