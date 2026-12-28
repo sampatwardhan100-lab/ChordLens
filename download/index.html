@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download ChordLens – VST3, AU and Standalone</title>
+<link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#0d0f12; --card:#161a20; --line:#262c35; --text:#e8edf3; --dim:#97a3b2; --cyan:#35d0e6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 20px 60px; }
+  .logo { display:block; width:260px; max-width:70%; margin:0 0 18px; }
+  h1 { font-size:1.9rem; margin:0 0 6px; }
+  p.lead { color:var(--dim); margin:0 0 28px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:10px; }
+  .card h2 { margin:0; font-size:1.25rem; }
+  .card small { color:var(--dim); }
+  .card ul { margin:0; padding-left:18px; color:var(--dim); font-size:.95rem; }
+  .btn { display:inline-block; text-align:center; background:var(--cyan); color:#05181c; font-weight:700; text-decoration:none; padding:12px 16px; border-radius:10px; margin-top:auto; }
+  .btn:hover { filter:brightness(1.1); }
+  .note { margin-top:28px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; color:var(--dim); font-size:.95rem; }
+  .note b { color:var(--text); }
+  a { color:var(--cyan); }
+  footer { margin-top:28px; color:var(--dim); font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="../brand/chordlens-logo-on-dark.svg" alt="ChordLens">
+  <h1>Download ChordLens</h1>
+  <p class="lead">ChordLens in your DAW (VST3 and AU) and as an app of its own. It works offline, with its own piano and guitar sound or MIDI out to any instrument.</p>
+  <div class="grid">
+    <div class="card">
+      <h2>Mac</h2>
+      <small>Apple Silicon and Intel · macOS 10.15 or later</small>
+      <ul><li>ChordLens app (Standalone)</li><li>VST3: Ableton, Cubase, FL Studio, Reaper, Studio One</li><li>AU: Logic Pro, GarageBand, MainStage</li><li>AU MIDI FX for Logic Pro</li></ul>
+      <a class="btn" href="https://github.com/sampatwardhan100-lab/ChordLens/releases/latest/download/ChordLens-Installer-Mac.zip">Download for Mac</a>
+    </div>
+    <div class="card">
+      <h2>Windows</h2>
+      <small>Windows 10 and 11 · 64-bit</small>
+      <ul><li>ChordLens app (Standalone)</li><li>VST3: Ableton, Cubase, FL Studio, Reaper, Studio One, Bitwig</li></ul>
+      <a class="btn" href="https://github.com/sampatwardhan100-lab/ChordLens/releases/latest/download/ChordLens-Installer-Windows.zip">Download for Windows</a>
+    </div>
+  </div>
+  <div class="note">
+    <b>Installing:</b> unzip the download and open the <b>.pkg</b> (Mac) or <b>.exe</b> (Windows). Both installers let you choose which parts to install.<br><br>
+    <b>First open:</b> the installers aren't paid-signed yet. On a Mac, if it says it can't be opened, go to System Settings › Privacy &amp; Security › <b>Open Anyway</b>. On Windows, click <b>More info › Run anyway</b>.
+  </div>
+  <footer>
+    Prefer the browser? <a href="../">Open ChordLens on the web</a> · <a href="https://github.com/sampatwardhan100-lab/ChordLens/releases">All versions</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -17,6 +17,16 @@ Move panels by their ⠿ handle, resize them by dragging the gaps, and save your
 
 ![ChordLens screenshot](screenshot.png)
 
+## Download the plugin and app (VST3, AU, Standalone)
+
+| | Download | Installs |
+|---|---|---|
+| **Mac** (Apple Silicon + Intel) | [ChordLens-Installer-Mac.zip](https://github.com/sampatwardhan100-lab/ChordLens/releases/latest/download/ChordLens-Installer-Mac.zip) | App, VST3, AU, AU MIDI FX for Logic |
+| **Windows** 10/11 (64-bit) | [ChordLens-Installer-Windows.zip](https://github.com/sampatwardhan100-lab/ChordLens/releases/latest/download/ChordLens-Installer-Windows.zip) | App, VST3 |
+
+These links always give the newest version. All versions are on the [Releases page](https://github.com/sampatwardhan100-lab/ChordLens/releases). Unzip, then open the `.pkg` (Mac) or `.exe` (Windows). The installers aren't paid-signed yet. On a Mac use System Settings › Privacy & Security › **Open Anyway**. On Windows use **More info › Run anyway**.
+
+
 ## Features
 
 - **Your layout:** every section (Chord, Chord box, Staff, Voicings, Neck, Fretboard map) can be dragged by its ⠿ handle, set to ⅓, ½, ⅔ or full width, and shown or hidden from **Views**. Your layout is remembered.
