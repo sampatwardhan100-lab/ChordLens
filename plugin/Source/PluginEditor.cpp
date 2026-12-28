@@ -66,6 +66,7 @@ WebBrowserComponent::Options ChordLensEditor::makeOptions()
         .withInitialisationData ("global", proc.loadGlobalStore())
         .withEventListener ("cl", [this] (const var& e) { handleEvent (e); })
         .withNativeFunction ("saveFile", [this] (const Array<var>& a, WebBrowserComponent::NativeFunctionCompletion c) { saveFile (a, std::move (c)); })
+        .withNativeFunction ("midiPorts", [] (const Array<var>&, WebBrowserComponent::NativeFunctionCompletion c) { c (ChordLensProcessor::listMidiPorts()); })
         .withNativeFunction ("openFile", [this] (const Array<var>&, WebBrowserComponent::NativeFunctionCompletion c) { openFile (std::move (c)); });
     return o;
 }
@@ -108,6 +109,7 @@ void ChordLensEditor::handleEvent (const var& e)
         else if (k == "mute")  proc.setMuted ((int) v != 0);
         else if (k == "out")   proc.setOutputMode (v.toString());
         else if (k == "patch") proc.setPatch (v.toString());
+        else if (k == "keysport") proc.setKeysPort (v.toString());
     }
     else if (t == "store")
     {

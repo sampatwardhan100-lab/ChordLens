@@ -13,9 +13,10 @@ recorded piano or guitar, or sends the chords out as MIDI to any other instrumen
 | AAX (Pro Tools) | later (needs Avid developer signing) | later |
 
 ## Features
-- **Own sound / MIDI out / Both**, in the Sound menu.
+- **Own sound on/off**, with MIDI out always carrying every note (DAW track and window).
+- **Play into the DAW**: on Mac, ChordLens appears as a MIDI keyboard ("ChordLens Keys") so the DAW records what you play in the window. On Windows it can use a loopback port such as loopMIDI.
 - **DAW MIDI in**: chords from the track appear live. Notes from the DAW are played once (never doubled).
-- **Drag MIDI**: drag the current chord or the whole History progression onto a track as a MIDI clip.
+- **Drag MIDI**: drag any History chord, the chord name or chord box, or the whole progression onto a track as a MIDI clip.
 - **Follows the project tempo**: History playback and MIDI export use the DAW's BPM.
 - **Saved with the project**: history, key, sound and output mode. Layouts and preferences are kept on this computer.
 - Works fully offline. Everything (page, Tone.js, samples) is built into the plugin.

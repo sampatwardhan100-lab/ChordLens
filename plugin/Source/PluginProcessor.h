@@ -56,6 +56,13 @@ public:
     void setMuted (bool m)           { muted.store (m); }
     void setPatch (const juce::String& p) { hostPatchGuitar.store (p == "guitar"); patchName = p; }
 
+    // "Play into the DAW": notes played in the window also go to a MIDI port the DAW can record
+    // ("virtual" = our own ChordLens Keys port on Mac/Linux, otherwise an output device id, "" = off)
+    void setKeysPort (const juce::String& id);
+    juce::String getKeysPort() const { return keysPortId; }
+    static bool canMakeVirtualPort();
+    static juce::var listMidiPorts();
+
     // Host MIDI for the window to show (drained by the editor's timer)
     void popHostMidi (std::vector<std::array<int, 3>>& out);
 
@@ -81,6 +88,13 @@ private:
     std::atomic<bool> muted { false }, hostPatchGuitar { false };
     std::atomic<bool> playOwn { CL_MIDI_FX == 0 }, sendMidi { CL_MIDI_FX != 0 };
     std::atomic<bool> flushNotes { false };
+
+    std::unique_ptr<juce::MidiOutput> keysOut;
+    std::atomic<bool> keysOn { false };
+    juce::String keysPortId;
+    std::array<std::atomic<juce::uint32>, 128> sentOnAt {}, sentOffAt {}; // to ignore our own notes coming back
+    bool isEcho (const juce::MidiMessage& m) const;
+    void sendKeys (const juce::MidiMessage& m);
 
     // window -> audio thread
     juce::SpinLock uiLock;

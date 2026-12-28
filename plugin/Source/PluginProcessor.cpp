@@ -114,19 +114,83 @@ void ChordLensProcessor::setOutputMode (const String& mode)
    #if CL_MIDI_FX
     ignoreUnused (mode);
    #else
-    auto m = (mode == "midi" || mode == "both") ? mode : String ("own");
+    // "own" (or the old "both"): own sound on; "midi": own sound off. MIDI out always carries every note.
+    auto m = mode == "midi" ? String ("midi") : String ("own");
     if (m != outMode)
     {
         outMode = m;
         playOwn.store (m != "midi");
-        sendMidi.store (m != "own");
         flushNotes.store (true);
     }
    #endif
 }
 
+//==============================================================================
+bool ChordLensProcessor::canMakeVirtualPort()
+{
+   #if JUCE_MAC || JUCE_LINUX || JUCE_IOS
+    return true;
+   #else
+    return false;
+   #endif
+}
+
+var ChordLensProcessor::listMidiPorts()
+{
+    Array<var> ports;
+    for (auto& d : MidiOutput::getAvailableDevices())
+    {
+        if (d.name.startsWith ("ChordLens Keys")) continue; // our own port(s)
+        auto* o = new DynamicObject();
+        o->setProperty ("id", d.identifier);
+        o->setProperty ("name", d.name);
+        ports.add (var (o));
+    }
+    auto* r = new DynamicObject();
+    r->setProperty ("virtual", canMakeVirtualPort());
+    r->setProperty ("ports", ports);
+    return var (r);
+}
+
+void ChordLensProcessor::setKeysPort (const String& id)
+{
+    if (id == keysPortId && (keysOut != nullptr || id.isEmpty())) return;
+    keysOn.store (false);
+    if (keysOut) keysOut->sendMessageNow (MidiMessage::allNotesOff (1));
+    keysOut.reset();
+    keysPortId = id;
+    if (id == "virtual")
+    {
+       #if JUCE_MAC || JUCE_LINUX || JUCE_IOS
+        keysOut = MidiOutput::createNewDevice ("ChordLens Keys");
+       #endif
+    }
+    else if (id.isNotEmpty())
+        keysOut = MidiOutput::openDevice (id);
+    keysOn.store (keysOut != nullptr);
+}
+
+void ChordLensProcessor::sendKeys (const MidiMessage& m)
+{
+    if (! keysOut) return;
+    const auto now = Time::getMillisecondCounter();
+    if (m.isNoteOn()) sentOnAt[(size_t) m.getNoteNumber()].store (now);
+    else if (m.isNoteOff()) sentOffAt[(size_t) m.getNoteNumber()].store (now);
+    keysOut->sendMessageNow (m);
+}
+
+bool ChordLensProcessor::isEcho (const MidiMessage& m) const
+{
+    if (! keysOn.load() || ! m.isNoteOnOrOff()) return false;
+    const auto now = Time::getMillisecondCounter();
+    const auto& at = m.isNoteOn() ? sentOnAt : sentOffAt;
+    const auto t = at[(size_t) m.getNoteNumber()].load();
+    return t != 0 && now - t < 400; // the DAW sent our own note straight back
+}
+
 void ChordLensProcessor::uiNoteOn (int note, float velocity, int instrument)
 {
+    sendKeys (MidiMessage::noteOn (1, jlimit (0, 127, note), (uint8) jlimit (1, 127, roundToInt (velocity * 127.0f))));
     const SpinLock::ScopedLockType sl (uiLock);
     uiQueue.push_back ({ (uint8_t) 0x90, (uint8_t) jlimit (0, 127, note),
                          (uint8_t) jlimit (1, 127, roundToInt (velocity * 127.0f)), instrument });
@@ -134,12 +198,14 @@ void ChordLensProcessor::uiNoteOn (int note, float velocity, int instrument)
 
 void ChordLensProcessor::uiNoteOff (int note, int instrument)
 {
+    sendKeys (MidiMessage::noteOff (1, jlimit (0, 127, note)));
     const SpinLock::ScopedLockType sl (uiLock);
     uiQueue.push_back ({ (uint8_t) 0x80, (uint8_t) jlimit (0, 127, note), (uint8_t) 0, instrument });
 }
 
 void ChordLensProcessor::uiAllOff()
 {
+    if (keysOut) keysOut->sendMessageNow (MidiMessage::allNotesOff (1));
     const SpinLock::ScopedLockType sl (uiLock);
     uiQueue.push_back ({ (uint8_t) 0xB0, (uint8_t) 123, (uint8_t) 0, -1 });
 }
@@ -166,7 +232,7 @@ void ChordLensProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& m
         }
 
     const bool own = playOwn.load() && ! CL_MIDI_FX;
-    const bool thru = sendMidi.load();
+    const bool thru = true; // every note goes out as MIDI, whatever the sound setting
     MidiBuffer out, pianoIn, guitarIn;
     const bool hostGuitar = hostPatchGuitar.load();
 
@@ -184,6 +250,7 @@ void ChordLensProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& m
         for (const auto meta : midi)
         {
             const auto msg = meta.getMessage();
+            if (isEcho (msg)) continue; // our own note, already shown, played and sent
             if (tl.isLocked() && hostQueue.size() < 4096 && (msg.isNoteOnOrOff() || msg.isSustainPedalOn() || msg.isSustainPedalOff()))
             {
                 const auto* raw = msg.getRawData();

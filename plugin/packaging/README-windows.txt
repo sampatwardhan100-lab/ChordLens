@@ -12,19 +12,24 @@ INSTALL
 To remove it: Windows Settings > Apps > ChordLens Plugin > Uninstall.
 
 USING IT
-- Own sound: load ChordLens as an instrument on a MIDI/instrument track. Play or
-  record MIDI and it shows and plays the chords with its piano or guitar.
-- With your own sounds (like Scaler): in ChordLens open the Sound menu (speaker button)
-  and choose "MIDI out" or "Both". Then:
+- Own sound: load ChordLens as an instrument on a MIDI track. Play or record MIDI on
+  that track and ChordLens shows and plays the chords with its piano or guitar.
+- MIDI out is always on: every note, from the DAW track and from playing in
+  ChordLens, goes out as MIDI. Turn Own sound Off (Sound menu) to use only your
+  own instruments, like Scaler. To play another instrument with it:
     Ableton:   on another MIDI track set "MIDI From" to the ChordLens track, choose
                "ChordLens" below it, and arm/monitor that track.
     Cubase:    on the instrument track, set its MIDI input to "ChordLens".
-    FL Studio: open ChordLens's wrapper settings (gear), set an Output port number,
-               and set the same Input port on the instrument you want to play.
+    FL Studio: in ChordLens's wrapper settings set an output port, and the same
+               input port on the instrument.
     Reaper:    route a MIDI send from the ChordLens track to the instrument track.
-    Studio One: set the instrument track's input to ChordLens.
-- Drag MIDI: the "Drag MIDI" buttons drag the chord or the whole progression onto a
-  track as a MIDI clip. If a DAW doesn't take the drag, use History > Export.
+- Record what you play IN ChordLens (mouse or computer keys a s d f...):
+  Windows has no built-in way for a plugin to create a MIDI port, so install the
+  free loopMIDI (tobias-erichsen.de), make a port, then in ChordLens choose it in
+  Sound menu > Play into the DAW, and choose it as the input of the track you
+  record on. (You can also route ChordLens's MIDI out as below.)
+- Drag MIDI: drag any chord in History, the chord name or the chord box onto a track
+  as a MIDI clip; the "Drag MIDI" button in History drags the whole progression. If a DAW doesn't take the drag, use History > Export.
 - History playback and MIDI export follow your project tempo.
 - Your chords, key and sound settings are saved with the project.
 

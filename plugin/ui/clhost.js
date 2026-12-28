@@ -27,7 +27,7 @@
 
   /* ---------- storage: per-project keys live in the DAW project, the rest on this computer ---------- */
   const PROJECT_KEYS = new Set(['v5-history', 'v4-key', 'v4-mode', 'v4-patch', 'v4-vol', 'v4-verb', 'v4-capo',
-    'v4-tuning', 'v5-scale', 'v5-scale-on', 'cl-out']);
+    'v4-tuning', 'v5-scale', 'v5-scale-on', 'cl-out']); // 'cl-keysport' stays on this computer
   const stores = { project: parse(first(init.project)), global: parse(first(init.global)) };
   const flushT = {};
   const flush = (which) => {
@@ -104,23 +104,27 @@
 
   /* ---------- settings the C++ side needs right away ---------- */
   const midiFx = api.kind === 'midifx';
-  let out = midiFx ? 'midi' : store.get('cl-out', 'own');
+  let out = midiFx ? 'midi' : (store.get('cl-out', 'own') === 'midi' ? 'midi' : 'own');
+  const isMac = /Mac/.test(navigator.platform || navigator.userAgent);
+  let keysPort = store.get('cl-keysport', isMac ? 'virtual' : '');
   emit({ t: 'set', k: 'vol', v: parseFloat(store.get('v4-vol', '-8')) });
   emit({ t: 'set', k: 'verb', v: parseFloat(store.get('v4-verb', '25')) });
   emit({ t: 'set', k: 'patch', v: store.get('v4-patch', 'grand') });
   emit({ t: 'set', k: 'out', v: out });
+  emit({ t: 'set', k: 'keysport', v: keysPort });
 
   /* ---------- extra controls: output mode and drag-to-DAW ---------- */
-  function startDrag(getter, e) {
+  let dragged = false;
+  function startDrag(getter, e, arg, quiet) {
     if (e.button !== undefined && e.button !== 0) return;
-    const m = api[getter] && api[getter]();
-    if (!m) { if (api.toast) api.toast(getter === 'progMidi' ? 'Play or type a few chords first' : 'Play or set a chord first'); return; }
+    const m = api[getter] && api[getter](arg);
+    if (!m) { if (!quiet && api.toast) api.toast(getter === 'progMidi' ? 'Play or type a few chords first' : 'Play or set a chord first'); return; }
     emit({ t: 'prep', name: m.name, b64: toB64(m.bytes) });
     const x0 = e.clientX, y0 = e.clientY;
     let sent = false;
     const move = (ev) => {
-      if (sent || Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
-      sent = true; emit({ t: 'drag' });
+      if (sent || Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      sent = true; dragged = true; emit({ t: 'drag' });
     };
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
@@ -129,7 +133,9 @@
     document.body.classList.add('in-plugin');
     const css = document.createElement('style');
     css.textContent = `.cl-drag{cursor:grab;touch-action:none}.cl-drag:active{cursor:grabbing}
-      .cl-out{display:flex;gap:6px;margin:4px 0 8px}.cl-out .chipbtn{flex:1}
+      .cl-out{display:flex;gap:6px}.cl-out .chipbtn{min-width:52px}
+      .cl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 4px}.cl-row select{max-width:62%}
+      #hist-strip .hchip,#c-name,#p-box .pb{cursor:grab}
       .cl-note{color:var(--dim);font-size:.72rem;line-height:1.35;margin:0 0 6px}`;
     document.head.appendChild(css);
     // Output mode, at the top of the Sound menu
@@ -142,11 +148,10 @@
         ['patches', 'vol', 'verb', 'mute'].forEach(id => { const el = document.getElementById(id); if (el) (el.closest('.row') || el).style.display = 'none'; });
         pop.querySelectorAll('hr').forEach(x => x.style.display = 'none');
       } else {
-        box.innerHTML = `<div class="cl-out" id="cl-out">
-            <button class="chipbtn" data-o="own" title="Play ChordLens's own piano and guitar">Own sound</button>
-            <button class="chipbtn" data-o="midi" title="Send MIDI out to another instrument">MIDI out</button>
-            <button class="chipbtn" data-o="both" title="Own sound and MIDI out">Both</button></div>
-          <p class="cl-note">MIDI out: set another instrument track's MIDI input to ChordLens to play it with any sound.</p><hr>`;
+        box.innerHTML = `<div class="cl-row"><span>Own sound</span><div class="cl-out" id="cl-out">
+            <button class="chipbtn" data-o="own" title="ChordLens plays its piano or guitar">On</button>
+            <button class="chipbtn" data-o="midi" title="Silent: use the MIDI out with your own instruments">Off</button></div></div>
+          <p class="cl-note">MIDI out always carries every note, from the DAW track and from playing here. Set another instrument's MIDI input to ChordLens to play it with any sound.</p>`;
         const paint = () => box.querySelectorAll('[data-o]').forEach(b => b.classList.toggle('on', b.dataset.o === out));
         box.addEventListener('click', (e) => {
           const b = e.target.closest('[data-o]'); if (!b) return;
@@ -154,6 +159,30 @@
         });
         paint();
       }
+      // Play into the DAW, so it records what you play here like a hardware keyboard
+      const keys = document.createElement('div');
+      keys.innerHTML = `<div class="cl-row"><span>Play into the DAW</span><select class="mini" id="cl-keys"><option value="">Off</option></select></div>
+        <p class="cl-note" id="cl-keys-note"></p><hr>`;
+      box.appendChild(keys);
+      const sel = keys.querySelector('#cl-keys'), note = keys.querySelector('#cl-keys-note');
+      const explain = () => {
+        note.textContent = keysPort === 'virtual'
+          ? 'ChordLens appears as a MIDI keyboard called "ChordLens Keys". Record on any track and what you play here is recorded (Logic and Ableton see it automatically; in Ableton turn on Track for it in Settings > Link, Tempo & MIDI).'
+          : keysPort ? 'Notes you play here go to this MIDI port. Choose it as the input of the track you record on.'
+          : (canVirtual ? 'Turn on to record what you play here, like a hardware keyboard.' : 'To record what you play here, install a free loopback port such as loopMIDI, choose it here, and choose it as the track input in your DAW.');
+      };
+      let canVirtual = isMac;
+      const fill = (r) => {
+        canVirtual = !!(r && r.virtual);
+        sel.innerHTML = '<option value="">Off</option>' + (canVirtual ? '<option value="virtual">ChordLens Keys (MIDI keyboard)</option>' : '') +
+          ((r && r.ports) || []).map(p => `<option value="${String(p.id).replace(/"/g, '&quot;')}">${String(p.name).replace(/</g, '&lt;')}</option>`).join('');
+        if (keysPort && ![...sel.options].some(o => o.value === keysPort)) sel.insertAdjacentHTML('beforeend', `<option value="${keysPort.replace(/"/g, '&quot;')}">(not connected)</option>`);
+        sel.value = keysPort; explain();
+      };
+      fill({ virtual: isMac, ports: [] });
+      call('midiPorts').then(fill);
+      document.getElementById('btn-sound') && document.getElementById('btn-sound').addEventListener('click', () => call('midiPorts').then(fill));
+      sel.addEventListener('change', () => { keysPort = sel.value; store.set('cl-keysport', keysPort); emit({ t: 'set', k: 'keysport', v: keysPort }); explain(); });
       if (h) h.after(box); else pop.prepend(box);
     }
     // Drag buttons
@@ -166,6 +195,18 @@
     };
     const histTools = document.querySelector('#p-history .tools');
     if (histTools) histTools.insertBefore(mk('progMidi', 'Drag the progression onto a DAW track as a MIDI clip'), document.getElementById('hist-export'));
+    const strip = document.getElementById('hist-strip');
+    if (strip) strip.addEventListener('pointerdown', (e) => {
+      const chip = e.target.closest('[data-i]');
+      if (!chip || e.target.closest('[data-x]')) return;
+      startDrag('entryMidi', e, +chip.dataset.i, true);
+    });
+    ['c-name'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('pointerdown', (e) => startDrag('chordMidi', e, null, true)); });
+    const boxPanel = document.querySelector('#p-box .pb');
+    if (boxPanel) boxPanel.addEventListener('pointerdown', (e) => startDrag('chordMidi', e, null, true));
+    // a drag must not also count as a tap
+    document.addEventListener('pointerdown', () => { dragged = false; }, true);
+    document.addEventListener('click', (e) => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
     const chordHead = document.querySelector('#p-chord .ph');
     if (chordHead) {
       const tools = document.createElement('span'); tools.className = 'tools';

@@ -75,14 +75,14 @@ int main (int argc, char** argv)
 
     auto own = run (*p, "", 60);
     check (own.rms > 0.002, "own sound plays (rms " + String (own.rms, 4) + ")");
-    check (own.noteOns == 0, "own sound: no MIDI out");
+    check (own.noteOns == 1 && own.noteOffs == 1, "own sound: notes still go out as MIDI");
 
     auto midiOnly = run (*p, "midi", 64);
-    check (midiOnly.rms < 0.0005, "MIDI out mode: silent (rms " + String (midiOnly.rms, 5) + ")");
-    check (midiOnly.noteOns == 1 && midiOnly.noteOffs == 1, "MIDI out mode: note passes through (" + String (midiOnly.noteOns) + " on, " + String (midiOnly.noteOffs) + " off)");
+    check (midiOnly.rms < 0.0005, "own sound off: silent (rms " + String (midiOnly.rms, 5) + ")");
+    check (midiOnly.noteOns == 1 && midiOnly.noteOffs == 1, "own sound off: note passes through (" + String (midiOnly.noteOns) + " on, " + String (midiOnly.noteOffs) + " off)");
 
     auto both = run (*p, "both", 67);
-    check (both.rms > 0.002 && both.noteOns == 1, "both: sound and MIDI");
+    check (both.rms > 0.002 && both.noteOns == 1, "older 'both' setting: sound and MIDI");
 
     auto low = run (*p, "own", 24); auto high = run (*p, "own", 105);
     check (low.rms > 0.001 && high.rms > 0.0005, "lowest and highest notes sound (" + String (low.rms, 4) + ", " + String (high.rms, 4) + ")");
