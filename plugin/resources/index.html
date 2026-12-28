@@ -218,7 +218,40 @@
       tools.appendChild(mk('chordMidi', 'Drag this chord onto a DAW track as a MIDI clip'));
       chordHead.appendChild(tools);
     }
+    checkForUpdate();
   }, { once: true });
+
+  /* ---------- tell the user when a newer version is out (checked once a day) ---------- */
+  const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  function checkForUpdate() {
+    const mine = String(info.version || '0.0.0');
+    const last = +store.get('cl-upd-at', '0');
+    const known = store.get('cl-upd-ver', '');
+    const show = (v, url) => {
+      if (!v || !newer(v, mine) || store.get('cl-upd-skip', '') === v) return;
+      const bar = document.createElement('div');
+      bar.id = 'cl-update';
+      bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;background:#13303a;color:#e8edf3;border:1px solid #35d0e6;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;font-size:.85rem;box-shadow:0 6px 24px #0008';
+      bar.innerHTML = `<span>ChordLens <b>${v}</b> is available (you have ${mine}).</span>
+        <button class="chipbtn on" id="cl-upd-get">Download</button><button class="chipbtn" id="cl-upd-later">Later</button><button class="chipbtn" id="cl-upd-skip">Skip this version</button>`;
+      document.body.appendChild(bar);
+      bar.querySelector('#cl-upd-get').onclick = () => { call('openURL', url || 'https://sampatwardhan100-lab.github.io/ChordLens/download/'); bar.remove(); };
+      bar.querySelector('#cl-upd-later').onclick = () => bar.remove();
+      bar.querySelector('#cl-upd-skip').onclick = () => { store.set('cl-upd-skip', v); bar.remove(); };
+    };
+    if (known) show(known, 'https://sampatwardhan100-lab.github.io/ChordLens/download/');
+    if (Date.now() - last < 20 * 3600 * 1000) return;
+    fetch('https://api.github.com/repos/sampatwardhan100-lab/ChordLens/releases?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(r => (r.ok ? r.json() : []))
+      .then(list => {
+        store.set('cl-upd-at', String(Date.now()));
+        const rel = (list || []).filter(r => !r.draft && /^plugin-v\d/.test(r.tag_name || ''))
+          .map(r => ({ v: r.tag_name.replace(/^plugin-v/, ''), url: 'https://sampatwardhan100-lab.github.io/ChordLens/download/' }))
+          .sort((a, b) => (newer(a.v, b.v) ? -1 : 1))[0];
+        if (rel) { store.set('cl-upd-ver', rel.v); if (!known) show(rel.v, rel.url); }
+      })
+      .catch(() => {});
+  }
 })();
 
 </script>

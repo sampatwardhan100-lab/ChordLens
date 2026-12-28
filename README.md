@@ -19,12 +19,9 @@ Move panels by their ⠿ handle, resize them by dragging the gaps, and save your
 
 ## Download the plugin and app (VST3, AU, Standalone)
 
-| | Download | Installs |
-|---|---|---|
-| **Mac** (Apple Silicon + Intel) | [ChordLens-Installer-Mac.zip](https://github.com/sampatwardhan100-lab/ChordLens/releases/latest/download/ChordLens-Installer-Mac.zip) | App, VST3, AU, AU MIDI FX for Logic |
-| **Windows** 10/11 (64-bit) | [ChordLens-Installer-Windows.zip](https://github.com/sampatwardhan100-lab/ChordLens/releases/latest/download/ChordLens-Installer-Windows.zip) | App, VST3 |
+**[Download page](https://sampatwardhan100-lab.github.io/ChordLens/download/)**: it always offers the newest version, for Mac (Apple Silicon + Intel: app, VST3, AU, AU MIDI FX for Logic) and Windows 10/11 (app, VST3). All versions are on the [Releases page](https://github.com/sampatwardhan100-lab/ChordLens/releases).
 
-These links always give the newest version. All versions are on the [Releases page](https://github.com/sampatwardhan100-lab/ChordLens/releases). Unzip, then open the `.pkg` (Mac) or `.exe` (Windows). The installers aren't paid-signed yet. On a Mac use System Settings › Privacy & Security › **Open Anyway**. On Windows use **More info › Run anyway**.
+Unzip, then open the `.pkg` (Mac) or `.exe` (Windows). Updating replaces the old version, and each has an uninstaller. The installers aren't paid-signed yet. On a Mac use System Settings › Privacy & Security › **Open Anyway**. On Windows use **More info › Run anyway**.
 
 
 ## Features

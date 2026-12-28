@@ -66,6 +66,12 @@ WebBrowserComponent::Options ChordLensEditor::makeOptions()
         .withInitialisationData ("global", proc.loadGlobalStore())
         .withEventListener ("cl", [this] (const var& e) { handleEvent (e); })
         .withNativeFunction ("saveFile", [this] (const Array<var>& a, WebBrowserComponent::NativeFunctionCompletion c) { saveFile (a, std::move (c)); })
+        .withNativeFunction ("openURL", [] (const Array<var>& a, WebBrowserComponent::NativeFunctionCompletion c)
+        {
+            const URL u (a.size() > 0 ? a[0].toString() : String());
+            const bool ok = u.getScheme() == "https" && (u.getDomain().endsWith ("github.io") || u.getDomain().endsWith ("github.com"));
+            c (ok && u.launchInDefaultBrowser());
+        })
         .withNativeFunction ("midiPorts", [] (const Array<var>&, WebBrowserComponent::NativeFunctionCompletion c) { c (ChordLensProcessor::listMidiPorts()); })
         .withNativeFunction ("openFile", [this] (const Array<var>&, WebBrowserComponent::NativeFunctionCompletion c) { openFile (std::move (c)); });
     return o;
