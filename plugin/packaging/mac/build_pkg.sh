@@ -12,7 +12,7 @@ part() { # id  source  install-dir
   pkgbuild --analyze --root "$r" "$W/$id.plist"
   local n=0
   while /usr/libexec/PlistBuddy -c "Print :$n" "$W/$id.plist" >/dev/null 2>&1; do
-    /usr/libexec/PlistBuddy -c "Set :$n:BundleIsRelocatable false" "$W/$id.plist"
+    /usr/libexec/PlistBuddy -c "Set :$n:BundleIsRelocatable false" "$W/$id.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$n:BundleIsRelocatable bool false" "$W/$id.plist"
     /usr/libexec/PlistBuddy -c "Delete :$n:BundleOverwriteAction" "$W/$id.plist" 2>/dev/null || true
     /usr/libexec/PlistBuddy -c "Add :$n:BundleOverwriteAction string upgrade" "$W/$id.plist"
     n=$((n+1))
